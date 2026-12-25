@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/white"
+    android:orientation="vertical">
+
+    <com.didichuxing.doraemonkit.widget.titlebar.HomeTitleBar
+        android:id="@+id/title_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:dkIcon="@mipmap/dk_close_icon_big"
+        app:dkTitle="@string/dk_kit_gps_mock" />
+
+    <Button
+        android:id="@+id/dk_amap_pick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:text="@string/dk_amap_load_map" />
+
+    <FrameLayout
+        android:id="@+id/dk_amap_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/dk_amap_input_help"
+                android:textColor="#525B66" />
+
+            <CheckBox
+                android:id="@+id/cb_toggle_pos_mock"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/title_pos_mock"
+                android:textColor="#202732" />
+
+            <EditText
+                android:id="@+id/edt_input_pos"
+                style="@style/DoKitAmapCoordinate"
+                android:hint="@string/dk_amap_coordinate" />
+
+            <Button
+                android:id="@+id/btn_mock_pos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_text_start_mock" />
+
+            <CheckBox
+                android:id="@+id/cb_toggle_route_mock"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/title_route_mock"
+                android:textColor="#202732" />
+
+            <EditText
+                android:id="@+id/tv_route_start"
+                style="@style/DoKitAmapCoordinate"
+                android:hint="@string/dk_amap_start" />
+
+            <EditText
+                android:id="@+id/tv_route_end"
+                style="@style/DoKitAmapCoordinate"
+                android:hint="@string/dk_amap_end" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/title_route_mock_speed"
+                    android:textColor="#202732" />
+
+                <EditText
+                    android:id="@+id/edt_route_speed"
+                    style="@style/DoKitAmapCoordinate"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:inputType="numberDecimal" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/route_mock_speed_unit"
+                    android:textColor="#202732" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_mock_route1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/dk_amap_plan_drive" />
+
+            <TextView
+                android:id="@+id/dk_amap_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="#525B66" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

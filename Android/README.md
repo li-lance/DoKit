@@ -1,6 +1,135 @@
 # Android接入指南
 
-## DoKit Android 最新版本
+本分支的接入方式和验证范围见下文。[与原项目的差异](../README.md#android-分支与原项目的差异)汇总了高德 SDK、插桩和启动流程的调整。
+
+## AGP 8 和匿名 Maven 接入
+
+本分支的 `3.7.14.12-kotlin-13` 同时包含旧版 Transform 入口和 AGP 8 的 ScopedArtifacts 入口。插件会根据宿主 AGP 自动选择。AGP 8 宿主使用 JDK 17，把插件放在应用模块的 `com.android.application` 之后。插件只处理可调试的非 Release 应用变体，包含它们依赖的 SDK。库模块无需重复应用。
+
+在根项目的 `buildscript.repositories` 和应用的依赖仓库（如 `settings.gradle` 的 `dependencyResolutionManagement.repositories`）都添加以下配置。由原 GitHub Packages 地址迁移时，移除该地址和对应的凭据配置，保留 Google 和 Maven Central。
+
+```groovy
+maven {
+    url = uri("https://raw.githubusercontent.com/li-lance/DoKit/maven/")
+    content { includeGroup "com.didichuxing.doraemonkit" }
+}
+```
+
+```groovy
+// 根项目 build.gradle 的 buildscript.dependencies
+classpath 'com.didichuxing.doraemonkit:dokitx-plugin:3.7.14.12-kotlin-13'
+
+// 应用模块 build.gradle
+apply plugin: 'com.didi.dokit'
+dependencies {
+    debugImplementation 'com.didichuxing.doraemonkit:dokitx:3.7.14.12-kotlin-13'
+    debugImplementation 'com.didichuxing.doraemonkit:dokitx-gps-mock:3.7.14.12-kotlin-13'
+}
+```
+
+如果宿主缺少 Volley 或 Android-SpinKit 的旧版本，可参考[独立宿主测试](dokit-plugin/src/test/agp8/build.gradle)中仅为这两个依赖组配置的镜像。
+
+在 Debug 的 `Application.onCreate()` 中初始化一次。保留宿主已有的 `customKits(kits)` 配置。若不需要 DoKit 的启动上报，可在 `build()` 前调用 `disableUpload()`。
+
+```kotlin
+DoKit.Builder(this).disableUpload().build()
+```
+
+### 从 .11 升级
+
+- 同步升级 `dokitx-plugin`、`dokitx` 和 `dokitx-gps-mock`。公开仓库同时提供 `3.7.14.11-kotlin-13` 和 `3.7.14.12-kotlin-13`，回退时也请保持三项版本一致。
+- 多模块应用可以重新开启 `thirdLibEnable`。AGP 8 下，本地 Android Library 统计对应变体的 `android-classes-jar` 大小，外部库统计原始 AAR 或 JAR 大小。本地库的数值不含资源或 JNI，也不代表最终 APK 增量。关闭统计不会关闭高德插桩。
+- 插件在变体创建后判断构建类型是否可调试，解决 AGP 8.11.1 在 `beforeVariants` 阶段读取 `debuggable` 抛出的 `PropertyAccessNotAllowedException`。
+- Android 10（API 29）及以上使用 [Activity 生命周期回调](https://developer.android.com/reference/android/app/Application.ActivityLifecycleCallbacks) 统计页面耗时，启动时跳过 `HandlerHooker`。旧系统保留原有计时钩子。两条启动路径都无需写入或加载动态 DEX，宿主无需降低 targetSdk 或修改文件权限。
+
+## 高德定位与导航模拟
+
+宿主工程只选一组高德依赖。整合包已包含定位、搜索、地图和导航，与分包共用会产生重复类。两组共用同一套 DoKit 产物，GPS 模块只在编译时引用高德 SDK，实际版本由宿主提供。
+
+| 本仓库的构建参数 | 高德依赖 |
+| --- | --- |
+| `-PamapSdk=combined`（默认） | `com.amap.api:navi-3dmap-location-search:11.2.100_3dmap11.2.100_loc11.2.100_sea9.8.1` |
+| `-PamapSdk=split` | `com.amap.api:location:6.2.0`、`com.amap.api:search:7.7.0`、`com.amap.api:navi-3dmap:7.7.1_3dmap7.7.0` |
+
+宿主无需设置 `amapSdk`。保持 `DOKIT_PLUGIN_SWITCH=true`。AGP 8 通过应用变体中的实际类识别 GPS 模块，旧版入口还需 `DOKIT_THIRD_LIB_SWITCH=true`。高德开关默认开启，下面是仅启用 GPS 和第三方库统计的应用模块配置。
+
+```groovy
+dokit {
+    gpsEnable = true
+    gps { amap = true }
+    thirdLibEnable = true
+    networkEnable = false
+    bigImageEnable = false
+    webViewEnable = false
+    slowMethodEnable = false
+}
+```
+
+插件处理定位回调、最后一次定位和导航监听。搜索接口由宿主的高德 SDK 提供，不做插桩。
+
+### Mock GPS 页面与地图 Key
+
+进入 DoKit → LBS → Mock GPS。高德宿主沿用应用已有的高德 Key，无需再申请百度 Key。页面打开时不会自动创建地图或调用在线路线服务。
+
+| 操作 | 接入条件与用法 |
+| --- | --- |
+| 手动模拟 | 无需地图 Key 或在线地图。勾选位置模拟，按 **经度,纬度** 输入 GCJ-02 坐标，如 `120.12345,30.54321`，点击“开始模拟”。取消勾选即停止 |
+| 地图选点 | 需要高德地图 SDK、可用的高德 Key 和网络。点击“打开高德地图选点”，选中输入框后点击地图 |
+| 轨迹模拟 | 需要高德搜索 SDK、可用的高德 Key 和网络。勾选轨迹模拟，输入或选取起终点，设置速度（km/h），点击“规划驾车路线并模拟”。按首条驾车路线回放，可提前停止 |
+
+如果宿主使用清单方式配置高德 Key，请检查当前 Debug 变体的合并清单中 `<application>` 下已有以下声明。示例占位符由宿主的 `manifestPlaceholders` 提供。已有配置无需重复添加。
+
+```xml
+<meta-data android:name="com.amap.api.v2.apikey" android:value="${AMAP_API_KEY}" />
+```
+
+在线功能沿用宿主的包名、签名和授权配置。请确认高德 Key 覆盖当前渠道的 Debug 包名及签名，并由宿主完成高德 SDK 的隐私授权流程。DoKit 不会代替用户同意。
+
+仅当清单配置了 `com.baidu.lbsapi.API_KEY` 且没有高德 Key 时才进入旧版百度页面。GPS 模块仍包含旧版百度 SDK。高德页面提供手动坐标、地图选点和驾车路线，不包含旧版百度页面的地址联想、漂移和丢点选项。旧版的百度鉴权报错不能用来判断高德插桩是否成功。
+
+## 验证范围与回归测试
+
+`.12` 在两组含本地 Android Library 的 Kotlin 1.9.24 宿主中验证。两组都使用 JDK 17、AndroidX 和 Jetifier。
+
+| AGP / Gradle | compileSdk / targetSdk | 高德依赖 | 检查内容 |
+| --- | --- | --- | --- |
+| 8.6.1 / 8.7 | 33 / 33 | 分包 | 开启统计组装 Debug，读取本地库及高德依赖，手动定位 |
+| 8.11.1 / 8.14.3 | 35 / 35 | 整合包 | 关闭统计组装 Debug，Android 16 模拟器两次冷启动，手动定位 |
+
+两个宿主均在 Android 16 模拟器上验证了非法输入拦截、通过高德代理读回手动坐标、停止模拟和合成轨迹回放。测试关闭了 DoKit 启动上报，未使用业务 Key。在线地图加载和真实驾车规划仍需在已授权的宿主验证。
+
+仓库另提供[独立 AGP 8 测试工程](dokit-plugin/src/test/agp8/build.gradle)，包含 `:local-library` 和 `galaxy` 渠道。它从 Maven 加载插件，编译 SDK 为 35，检查 Debug APK 构建、插入的代理调用、统计内容和 DEX 回归。进入 `Android/`，使用 JDK 17 和对应版本的 Gradle 运行。可添加 `-PdokitRepo=/absolute/path/to/maven` 指向本地仓库。
+
+```sh
+# Gradle 8.7
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PtestAgp=8.6.1 -PamapSdk=split
+
+# Gradle 8.14.3
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PtestAgp=8.11.1 -PamapSdk=combined -PnoStats
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PtestAgp=8.11.1 -PnoAmap
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PtestAgp=8.11.1 -PnoGps
+```
+
+构建 DoKit 本身时使用本工程的 Gradle Wrapper 和 JDK 11，可用两组真实 SDK 分别验证插桩和 GPS 模块。
+
+```sh
+./gradlew :dokit-plugin:test :dokit-gps-mock:testDebugUnitTest :dokit-gps-mock:assembleDebug -PamapSdk=combined
+./gradlew :dokit-plugin:test :dokit-gps-mock:testDebugUnitTest :dokit-gps-mock:assembleDebug -PamapSdk=split
+```
+
+连接 Android 设备后可运行定位和导航回调测试，将 `combined` 替换为 `split` 即可验证分包。
+
+```sh
+./gradlew :dokit-gps-mock:connectedDebugAndroidTest -PamapSdk=combined \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.didichuxing.doraemonkit.gps_mock.map.AMapCompatibilityTest
+```
+
+---
+
+## 原项目接入资料
+
+以下保留原项目的版本记录及其他功能说明。使用本分支时，请以上方的 Maven 地址、坐标和版本为准。
+
 **由于jcenter事件的影响，我们需要将DoKit For Android迁移到mavenCentral()，但是需要更改groupId.所以大家要注意一下，具体的更新信息如下：**
 
 **lastversion:3.5.0；kotlin编译插件为1.4.32 ；支持Gradle 6.8及以上**
@@ -173,78 +302,6 @@ DOKIT_METHOD_STRATEGY=0
 
 **tips：**
 当修改完DoKit插件的相关配置以后一定要clean一下重新编译才能生效。这是AS的缓存增量编译导致的，暂时没有其他好的解决方案。
-
-
-
-##### AGP 8 和匿名 Maven 接入
-
-本分支的 `3.7.14.11-kotlin-13` 同时包含旧版 Transform 入口和 AGP 8 的 ScopedArtifacts 入口。插件会根据宿主 AGP 自动选择。AGP 8 宿主使用 JDK 17，把插件放在应用模块的 `com.android.application` 之后。插件只处理可调试的非 Release 应用变体，包含它们依赖的 SDK。库模块无需重复应用。
-
-在根项目的 `buildscript.repositories` 和应用的依赖仓库（如 `settings.gradle` 的 `dependencyResolutionManagement.repositories`）都添加以下配置。由原 GitHub Packages 地址迁移时，移除该地址和对应的凭据配置，保留 Google 和 Maven Central。
-
-```groovy
-maven {
-    url = uri("https://raw.githubusercontent.com/li-lance/DoKit/maven/")
-    content { includeGroup "com.didichuxing.doraemonkit" }
-}
-```
-
-```groovy
-// 根项目 build.gradle 的 buildscript.dependencies
-classpath 'com.didichuxing.doraemonkit:dokitx-plugin:3.7.14.11-kotlin-13'
-
-// 应用模块 build.gradle
-apply plugin: 'com.didi.dokit'
-dependencies {
-    debugImplementation 'com.didichuxing.doraemonkit:dokitx:3.7.14.11-kotlin-13'
-    debugImplementation 'com.didichuxing.doraemonkit:dokitx-gps-mock:3.7.14.11-kotlin-13'
-}
-```
-
-如果宿主缺少 Volley 或 Android-SpinKit 的旧版本，可参考[独立宿主测试](dokit-plugin/src/test/agp8/build.gradle)中仅为这两个依赖组配置的镜像。
-
-在 `Android/` 下使用 JDK 17、Gradle 8.10.2 和 Android SDK 35 验证 AGP 8.8.2 宿主。以下命令加载 Maven 中的插件，打包 Debug APK 并检查实际插入的代理调用。可传 `-PdokitRepo=/absolute/path/to/maven` 测试本地仓库。原工程的 Gradle Wrapper 用于构建插件本身。
-
-```sh
-gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PamapSdk=combined
-gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PamapSdk=split
-gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PnoAmap
-gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PnoGps
-```
-
-##### 高德定位与导航模拟
-
-宿主工程只选一组高德依赖。整合包已包含定位、搜索、地图和导航，与分包共用会产生重复类。两组共用同一套 DoKit 产物，升级时请同时更新 `dokitx-plugin` 和调试依赖 `dokitx-gps-mock`。GPS 模块只在编译时引用高德 SDK，实际版本由宿主提供。
-
-| 本仓库的构建参数 | 高德依赖 |
-| --- | --- |
-| `-PamapSdk=combined`（默认） | `com.amap.api:navi-3dmap-location-search:11.2.100_3dmap11.2.100_loc11.2.100_sea9.8.1` |
-| `-PamapSdk=split` | `com.amap.api:location:6.2.0`、`com.amap.api:search:7.7.0`、`com.amap.api:navi-3dmap:7.7.1_3dmap7.7.0` |
-
-宿主无需设置 `amapSdk`。保持 `DOKIT_PLUGIN_SWITCH=true`。AGP 8 通过应用变体中的实际类识别 GPS 模块，旧版入口还需 `DOKIT_THIRD_LIB_SWITCH=true`。高德开关默认开启，可在应用模块显式配置。
-
-```groovy
-dokit {
-    gpsEnable true
-    gps { amap true }
-}
-```
-
-插件处理定位回调、最后一次定位和导航监听。搜索接口由宿主的高德 SDK 提供，不做插桩。
-
-在 `Android/` 下可用两组真实 SDK 分别验证插桩和 GPS 模块编译。
-
-```sh
-./gradlew :dokit-plugin:test :dokit-gps-mock:assembleDebug -PamapSdk=combined
-./gradlew :dokit-plugin:test :dokit-gps-mock:assembleDebug -PamapSdk=split
-```
-
-连接 Android 设备后可运行定位和导航回调测试，将 `combined` 替换为 `split` 即可验证分包。
-
-```sh
-./gradlew :dokit-gps-mock:connectedDebugAndroidTest -PamapSdk=combined \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.didichuxing.doraemonkit.gps_mock.map.AMapCompatibilityTest
-```
 
 #### 4. 自定义功能组件（可选）
 

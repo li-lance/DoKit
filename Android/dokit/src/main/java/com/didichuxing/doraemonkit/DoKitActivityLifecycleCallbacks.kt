@@ -14,6 +14,7 @@ import com.didichuxing.doraemonkit.kit.core.DoKitManager
 import com.didichuxing.doraemonkit.kit.core.DoKitViewManager
 import com.didichuxing.doraemonkit.kit.health.AppHealthInfoUtil
 import com.didichuxing.doraemonkit.kit.health.model.AppHealthInfo.DataBean.UiLevelBean
+import com.didichuxing.doraemonkit.kit.timecounter.TimeCounterManager
 import com.didichuxing.doraemonkit.kit.uiperformance.UIPerformanceUtil
 import com.didichuxing.doraemonkit.model.ViewInfo
 import com.didichuxing.doraemonkit.util.DoKitPermissionUtil
@@ -37,6 +38,32 @@ class DoKitActivityLifecycleCallbacks : Application.ActivityLifecycleCallbacks {
      * fragment 生命周期回调
      */
     private val sFragmentLifecycleCallbacks: FragmentManager.FragmentLifecycleCallbacks
+
+    // API 29+ dispatches these callbacks around the activity methods. A new launch
+    // includes onCreate, while a returning activity may only receive onResume.
+    private var launchingActivity: Activity? = null
+
+    override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
+        launchingActivity = activity
+        TimeCounterManager.get().onActivityLaunch()
+    }
+
+    override fun onActivityPreResumed(activity: Activity) {
+        if (launchingActivity !== activity) TimeCounterManager.get().onActivityLaunch()
+    }
+
+    override fun onActivityPostResumed(activity: Activity) {
+        launchingActivity = null
+        TimeCounterManager.get().onActivityLaunched()
+    }
+
+    override fun onActivityPrePaused(activity: Activity) {
+        TimeCounterManager.get().onActivityPause()
+    }
+
+    override fun onActivityPostPaused(activity: Activity) {
+        TimeCounterManager.get().onActivityPaused()
+    }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
         try {
@@ -142,6 +169,7 @@ class DoKitActivityLifecycleCallbacks : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityDestroyed(activity: Activity) {
+        if (launchingActivity === activity) launchingActivity = null
         try {
             recordActivityLifeCycleStatus(activity, DoKitLifeCycleStatus.DESTROYED)
             if (ignoreCurrentActivityDokitView(activity)) {

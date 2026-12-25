@@ -2,21 +2,23 @@ package com.didichuxing.doraemonkit.plugin;
 
 import com.android.build.api.artifact.ScopedArtifact;
 import com.android.build.api.artifact.SingleArtifact;
+import com.android.build.api.dsl.ApplicationExtension;
 import com.android.build.api.variant.AndroidComponentsExtension;
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension;
 import com.android.build.api.variant.ApplicationVariant;
-import com.android.build.api.variant.ApplicationVariantBuilder;
 import com.android.build.api.variant.ScopedArtifacts;
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension;
 import org.gradle.api.Action;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.ArtifactCollection;
+import org.gradle.api.artifacts.ResolvableDependencies;
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.artifacts.result.ResolvedArtifactResult;
+import org.gradle.api.attributes.Attribute;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.TaskProvider;
 
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 final class ScopedPlugin {
@@ -36,15 +38,13 @@ final class ScopedPlugin {
         }
         ApplicationAndroidComponentsExtension android = project.getExtensions()
                 .getByType(ApplicationAndroidComponentsExtension.class);
-        Set<String> debugVariants = new HashSet<>();
-        android.beforeVariants(android.selector().all(), (Action<ApplicationVariantBuilder>) builder -> {
-            if (builder.getDebuggable() && !"release".equalsIgnoreCase(builder.getBuildType())) {
-                debugVariants.add(builder.getName());
-            }
-        });
+        ApplicationExtension app = project.getExtensions().getByType(ApplicationExtension.class);
         android.onVariants(android.selector().all(), (Action<ApplicationVariant>) variant -> {
+            // AGP 8.11 forbids reading debuggable while the variant is still being built.
+            String buildType = variant.getBuildType();
+            if (!options.getPluginEnable() || buildType == null || "release".equalsIgnoreCase(buildType)
+                    || !app.getBuildTypes().getByName(buildType).isDebuggable()) return;
             String name = variant.getName();
-            if (!debugVariants.contains(name) || !options.getPluginEnable()) return;
             String taskName = "dokit" + Character.toUpperCase(name.charAt(0)) + name.substring(1) + "Classes";
             TaskProvider<ScopedClassesTask> task = project.getTasks().register(taskName,
                     ScopedClassesTask.class, t -> {
@@ -57,8 +57,7 @@ final class ScopedPlugin {
                         t.getStackLevel().set(Integer.parseInt(flag(project, "DOKIT_METHOD_STACK_LEVEL", "5")));
                         t.getWebViewClass().set(flag(project, "DOKIT_WEBVIEW_CLASS_NAME", ""));
                         if (options.getThirdLibEnable() && Boolean.parseBoolean(flag(project, "DOKIT_THIRD_LIB_SWITCH", "true"))) {
-                            ArtifactCollection dependencies = variant.getRuntimeConfiguration().getIncoming().getArtifacts();
-                            t.getLibraries().set(project.provider(() -> librarySizes(dependencies)));
+                            t.getLibraries().set(librarySizes(variant.getRuntimeConfiguration().getIncoming()));
                         }
                     });
             variant.getArtifacts().forScope(ScopedArtifacts.Scope.ALL).use(task).toTransform(
@@ -72,11 +71,30 @@ final class ScopedPlugin {
         return value == null ? fallback : value.toString();
     }
 
-    private static Map<String, Long> librarySizes(ArtifactCollection dependencies) {
-        Map<String, Long> sizes = new TreeMap<>();
+    private static Provider<Map<String, Long>> librarySizes(ResolvableDependencies runtime) {
+        // Preserve published AAR/JAR sizes. A project, in contrast, exposes several
+        // equally valid artifacts (resources, manifest, JNI, classes...) per variant.
+        ArtifactCollection external = runtime.artifactView(view ->
+                view.componentFilter(id -> !(id instanceof ProjectComponentIdentifier))).getArtifacts();
+        ArtifactCollection projects = runtime.artifactView(view -> {
+            view.componentFilter(id -> id instanceof ProjectComponentIdentifier);
+            view.getAttributes().attribute(Attribute.of("artifactType", String.class), "android-classes-jar");
+        }).getArtifacts();
+
+        // Carry the producing tasks through the provider so a clean build measures
+        // the local class JAR after it has been created, without eager resolution.
+        return external.getArtifactFiles().plus(projects.getArtifactFiles()).getElements().map(files -> {
+            Map<String, Long> sizes = new TreeMap<>();
+            addSizes(sizes, external);
+            addSizes(sizes, projects);
+            return sizes;
+        });
+    }
+
+    private static void addSizes(Map<String, Long> sizes, ArtifactCollection dependencies) {
         for (ResolvedArtifactResult artifact : dependencies) {
-            sizes.put(artifact.getId().getComponentIdentifier().getDisplayName(), artifact.getFile().length());
+            sizes.merge(artifact.getId().getComponentIdentifier().getDisplayName(),
+                    artifact.getFile().length(), Long::sum);
         }
-        return sizes;
     }
 }

@@ -73,8 +73,10 @@ object DoKitReal {
             return
         }
 
-        //解锁系统隐藏api限制权限以及hook Instrumentation
-        HandlerHooker.doHook(app)
+        // Android 10 起由公开的 Activity 生命周期回调统计耗时，GPS 不依赖主线程 Handler。
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            HandlerHooker.doHook(app)
+        }
 
         val strDokitMode = DoKitSPUtil.getString(SharedPrefsKey.FLOAT_START_MODE, "normal")
         DoKitManager.IS_NORMAL_FLOAT_MODE = strDokitMode == "normal"

@@ -4,7 +4,6 @@ import android.app.Application;
 import android.os.Build;
 import android.os.Handler;
 
-import com.didichuxing.doraemonkit.reflection.Reflection;
 import com.didichuxing.doraemonkit.util.ReflectUtils;
 
 
@@ -15,12 +14,8 @@ public class HandlerHooker {
 
     public static void doHook(Application app) {
         try {
-            if (isHookSucceed()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q || isHookSucceed()) {
                 return;
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                //解锁调用系统隐藏api的权限
-                Reflection.unseal(app);
             }
             //hook ActivityThread的Instrumentation
             hookInstrumentation();

@@ -1,6 +1,5 @@
 package com.didichuxing.doraemonkit.kit.filemanager.ability
 
-import com.baidu.mapapi.SDKInitializer
 import com.didichuxing.doraemonkit.DoKitEnv.app
 import com.didichuxing.doraemonkit.config.GpsMockConfig
 import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager
@@ -32,8 +31,6 @@ class DokitGpsMockModuleProcessor : DokitAbility.DokitModuleProcessor {
                         }
                         val latLng = GpsMockConfig.getMockLocation()
                         latLng?.let{it2 -> GpsMockManager.getInstance().mockLocationWithNotify(it2.latitude, it2.longitude)}
-                        // 在Application里进行初始化,否则在使用百度SDK的接口时,会报so库链接错误.
-                        SDKInitializer.initialize(app)
                         //Hook WIFI GPS Telephony系统服务
                         app?.let { it1 -> ServiceHookManager.install(it1.applicationContext) }
                     }

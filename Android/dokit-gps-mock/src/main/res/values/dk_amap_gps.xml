@@ -1,0 +1,27 @@
+<resources>
+    <style name="DoKitAmapCoordinate">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:inputType">textNoSuggestions</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">#202732</item>
+        <item name="android:textColorHint">#687485</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <string name="dk_amap_load_map">打开高德地图选点</string>
+    <string name="dk_amap_input_help">使用高德坐标（GCJ-02）。可直接输入经度,纬度，或选中输入框后点地图。取消勾选即可停止模拟。</string>
+    <string name="dk_amap_coordinate">经度,纬度</string>
+    <string name="dk_amap_start">起点经度,纬度</string>
+    <string name="dk_amap_end">终点经度,纬度</string>
+    <string name="dk_amap_plan_drive">规划驾车路线并模拟</string>
+    <string name="dk_amap_planning">正在规划驾车路线…</string>
+    <string name="dk_amap_running">正在模拟位置</string>
+    <string name="dk_amap_route_running">正在模拟轨迹</string>
+    <string name="dk_amap_invalid_coordinate">请输入有效的经度,纬度</string>
+    <string name="dk_amap_invalid_speed">请输入大于零的速度</string>
+    <string name="dk_amap_bad_route">未找到有效的驾车路线，请检查起终点</string>
+    <string name="dk_amap_map_unavailable">高德地图不可用，请检查 SDK、Key 和隐私授权。仍可手动输入坐标。</string>
+    <string name="dk_amap_route_unavailable">高德路线规划不可用，请检查搜索 SDK、Key、网络和隐私授权</string>
+    <string name="dk_amap_route_error">高德驾车规划失败，错误码 %1$d</string>
+</resources>

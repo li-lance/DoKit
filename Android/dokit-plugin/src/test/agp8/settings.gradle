@@ -1,1 +1,2 @@
 rootProject.name = 'DoKitAgp8Smoke'
+include ':local-library'

@@ -1,3 +1,20 @@
+## Android 分支与原项目的差异
+
+本仓库基于 [滴滴 DoKit](https://github.com/didi/DoKit) 的 [`626827cd`](https://github.com/li-lance/DoKit/commit/626827cd) 维护 Android 调试工具。当前版本 **`3.7.14.12-kotlin-13`**。接入前请看 [Android 接入指南](Android/README.md#agp-8-和匿名-maven-接入)，下方原项目介绍中的版本号和发布地址仅供参考。
+
+| 项目 | 原项目基线 | 本分支 |
+| --- | --- | --- |
+| 高德 SDK | 示例使用定位 6.1.0、搜索 9.2.0、导航 8.1.0 | 一套插件和 GPS 模块同时适配 11.2.100 整合包及定位 6.2.0、搜索 7.7.0、导航 7.7.1 分包。宿主选一组即可 |
+| Android Gradle 插件 | 使用 Transform 插桩 | 保留旧入口，AGP 8 自动使用 ScopedArtifacts。在应用模块应用一次即可处理本地 Library 和外部 SDK |
+| 第三方库统计 | 旧版插件依赖库清单识别 GPS 模块 | AGP 8 按类识别 GPS。开启统计时，本地 Android Library 统计类 JAR，外部依赖统计原始 AAR 或 JAR |
+| Mock GPS | 默认页面使用百度地图 | 高德宿主复用已有 Key。手动输入 GCJ-02 坐标无需地图 Key，地图选点和驾车规划按需调用高德。旧百度页面及依赖保留 |
+| 启动耗时统计 | 启动时安装 Handler 钩子，部分系统通过动态 DEX 访问隐藏接口 | Android 10 及以上改用公开的 Activity 生命周期回调。移除启动路径的动态 DEX 加载 |
+| 获取方式 | 使用原项目发布渠道 | [公开 Maven 分支](https://github.com/li-lance/DoKit/tree/maven) 可匿名读取。统一使用 `com.didichuxing.doraemonkit` 和相同版本的插件、主库、GPS 模块 |
+
+从 `3.7.14.11-kotlin-13` 升级时只需同步更新这三项版本。多模块宿主可恢复 `thirdLibEnable = true`。旧版 `.11` 仍可下载。详细说明见 [高德定位与导航模拟](Android/README.md#高德定位与导航模拟) 和 [验证范围](Android/README.md#验证范围与回归测试)。
+
+## 原项目说明
+
 - [简介](#简介)
 - [领域生态](#领域生态)
 - [使用手册](#使用手册)

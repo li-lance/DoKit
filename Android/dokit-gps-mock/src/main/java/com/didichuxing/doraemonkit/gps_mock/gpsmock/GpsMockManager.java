@@ -4,7 +4,6 @@ import android.location.Location;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
 
 import com.didichuxing.doraemonkit.config.GpsMockConfig;
 import com.didichuxing.doraemonkit.gps_mock.common.BdMapRouteData;
@@ -33,9 +32,6 @@ public class GpsMockManager {
 
     // 待mock的路径(百度驾车路线)
     private BdMapRouteData mBdMockDrivingRouteLine;
-
-    // 坐标点移动间隔时间
-    private long mIntervalTime;
 
     /**
      * 高德导航SDK 在接收到定位之后，会将定位和路线进行吸附，如果这里也进行mock会造成
@@ -164,29 +160,30 @@ public class GpsMockManager {
 
     public void performMock(LatLng latLng) {
         if (latLng == null) return;
-        LogHelper.d(TAG, " performMock " + latLng.latitude + " " + latLng.longitude);
         GpsMockManager.getInstance().mockLocationWithNotify(latLng.latitude, latLng.longitude);
         GpsMockConfig.saveMockLocation(new LatLng(latLng.latitude, latLng.longitude));
     }
 
     public void startMockRouteLine(List<com.baidu.mapapi.model.LatLng> points, double speed, RouteMockThread.RouteMockStatusCallback statusCallback) {
-        if (isMockingRoute()) return;
-
-        if (isMockingRoute() && mRouteMockThread.isSuspend()) {
-            suspendRouteMock(false);
-            return;
+        if (isMockingRoute() || points == null || mBdMockDrivingRouteLine == null) return;
+        List<LatLng> converted = new ArrayList<>(points.size());
+        for (com.baidu.mapapi.model.LatLng point : points) {
+            converted.add(new LatLng(point.latitude, point.longitude));
         }
+        startRoutePlayback(converted, mBdMockDrivingRouteLine.getTotalDistance(), speed, statusCallback);
+    }
 
-        if (points != null && points.size() > 0) {
-            mIntervalTime = Math.round(((double) GpsMockManager.getInstance().getBdMockDrivingRouteLine().getTotalDistance()) * 3600000 / (speed * 1000 * points.size()));
-            LogHelper.d(TAG, "mIntervalTime " + mIntervalTime);
-
-            mRouteMockThread = new RouteMockThread();
-            mRouteMockThread.setIntervalTime(mIntervalTime);
-            mRouteMockThread.setPoints(points);
-            mRouteMockThread.setRouteMockStatusCallback(statusCallback);
-            mRouteMockThread.start();
-        }
+    /** Coordinates are in the same internal format as performMock. */
+    public void startRoutePlayback(List<LatLng> points, double distanceMeters, double speedKmh,
+                                   RouteMockThread.RouteMockStatusCallback callback) {
+        if (isMockingRoute() || points.isEmpty() || distanceMeters <= 0 || speedKmh <= 0) return;
+        long interval = Math.round(distanceMeters * 3600 / (speedKmh * Math.max(1, points.size() - 1)));
+        mRouteMockThread = new RouteMockThread();
+        mRouteMockThread.setIntervalTime(Math.max(1L, interval));
+        mRouteMockThread.setPoints(points);
+        mRouteMockThread.setRouteMockStatusCallback(callback);
+        mRouteMockThread.setMocking(true);
+        mRouteMockThread.start();
     }
 
     public void setStatusCallback(RouteMockThread.RouteMockStatusCallback statusCallback) {

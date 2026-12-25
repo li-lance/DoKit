@@ -1,5 +1,6 @@
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import java.util.zip.ZipFile
 
@@ -36,16 +37,21 @@ android {
     namespace = 'sample.dokit.agpeight'
     compileSdk = 35
     defaultConfig { minSdk 23; targetSdk 35 }
+    flavorDimensions += 'channel'
+    productFlavors { galaxy { dimension 'channel' } }
 }
 
 def includeGps = !project.hasProperty('noGps')
 def enableAmap = !project.hasProperty('noAmap')
+def collectLibraries = !project.hasProperty('noStats')
 dokit {
+    thirdLibEnable = collectLibraries
     gpsEnable true
     gps { amap enableAmap }
 }
 
 dependencies {
+    implementation project(':local-library')
     debugImplementation "com.didichuxing.doraemonkit:dokitx:${project.ext.publish_config.version}"
     if (includeGps) {
         debugImplementation "com.didichuxing.doraemonkit:dokitx-gps-mock:${project.ext.publish_config.version}"
@@ -54,18 +60,22 @@ dependencies {
 }
 
 tasks.register('verifyDoKit') {
-    dependsOn 'assembleDebug'
+    dependsOn 'assembleGalaxyDebug'
     def transformed = files(tasks.withType(com.didichuxing.doraemonkit.plugin.ScopedClassesTask)
-        .matching { it.name == 'dokitDebugClasses' })
+        .matching { it.name == 'dokitGalaxyDebugClasses' })
     inputs.files(transformed)
     doLast {
         new ZipFile(transformed.singleFile).withCloseable { zip ->
-            def calls = { path ->
+            assert zip.getEntry('sample/dokit/library/LocalBusiness.class') != null
+            def readClass = { path ->
                 def node = new ClassNode()
                 zip.getInputStream(zip.getEntry(path + '.class')).withCloseable {
                     new ClassReader(it).accept(node, 0)
                 }
-                node.methods.collectMany { it.instructions.toArray().toList() }
+                node
+            }
+            def calls = { path ->
+                readClass(path).methods.collectMany { it.instructions.toArray().toList() }
                     .findAll { it instanceof MethodInsnNode }
                     .collect { it.owner.tokenize('/').last() + '.' + it.name }
             }
@@ -77,7 +87,18 @@ tasks.register('verifyDoKit') {
                 }
             }
             assert hooks.contains('AMapLocationClientProxy.mockLocation') == enabled
-            assert calls('com/didichuxing/doraemonkit/DoKitReal').count('DokitPluginConfig.inject') == 1
+            def core = calls('com/didichuxing/doraemonkit/DoKitReal')
+            assert core.count('DokitPluginConfig.inject') == 1
+            assert core.contains('DokitThirdLibInfo.inject') == collectLibraries
+            if (collectLibraries) {
+                def stats = readClass('com/didichuxing/doraemonkit/DoKitReal').methods
+                    .find { it.name == 'initThirdLibraryInfo' }.instructions.toArray()
+                    .findAll { it instanceof LdcInsnNode }.collect { it.cst }
+                def local = stats.indexOf('project :local-library')
+                assert local >= 0 && stats[local + 1].toLong() > 0
+                assert stats.any { it.toString().startsWith('com.amap.api:') }
+            }
+            assert !calls('com/didichuxing/doraemonkit/reflection/Reflection').any { it.startsWith('DexFile.') }
         }
     }
 }
