@@ -9,4 +9,6 @@ maven {
 }
 ```
 
-[源代码与接入说明](https://github.com/li-lance/DoKit/blob/master/Android/README.md)
+当前版本为 `3.7.14.12-kotlin-13`，保留 `3.7.14.11-kotlin-13`。请将 `dokitx-plugin`、`dokitx`、`dokitx-gps-mock` 统一到同一版本。高德整合包和分包共用一套 DoKit 产物。
+
+[与原项目的差异](https://github.com/li-lance/DoKit/blob/master/README.md) · [Android 接入与验证说明](https://github.com/li-lance/DoKit/blob/master/Android/README.md)
