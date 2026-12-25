@@ -25,7 +25,6 @@ class DoKitCommonTransform(androidProject: Project) : DoKitBaseTransform(android
                 //地图GPS
                 GPSClassTransformer(),
                 GPSAMapClassTransformer(),
-                GPSBDClassTransformer(),
                 GPSTencentClassTransformer(),
                 //大图检测
                 BigImgClassTransformer(),

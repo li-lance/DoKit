@@ -5,7 +5,6 @@ import android.location.Location;
 import com.amap.api.location.AMapLocation;
 import com.amap.api.navi.model.AMapNaviLocation;
 import com.amap.api.navi.model.NaviLatLng;
-import com.baidu.location.BDLocation;
 
 public class LocationBuilder {
     private double mLatitude = -1;
@@ -49,19 +48,6 @@ public class LocationBuilder {
                 .setAccuracy(location.getAccuracy())
                 .setTime(location.getTime());
         return tencentLocation;
-    }
-
-    public static BDLocation toBdLocation(Location location) {
-        if (location == null) return null;
-        BDLocation bdLocation = new BDLocation();
-        CordTransformUtil.Point point = CordTransformUtil.wgs84tobd09(location.getLatitude(),location.getLongitude());
-        bdLocation.setLatitude(point.getLatitude());
-        bdLocation.setLongitude(point.getLongitude());
-        bdLocation.setSpeed(location.getSpeed());
-        bdLocation.setDirection(location.getBearing()); //BDLocation 对应的方向API
-        bdLocation.setRadius(location.getAccuracy()); // BDLocation 对应的精度API
-//            bdLocation.setTime(location.getTime());
-        return bdLocation;
     }
 
     public LocationBuilder fromLocation(Location location) {

@@ -5,10 +5,6 @@ import android.location.LocationManager;
 
 import com.amap.api.maps.LocationSource;
 import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager;
-import com.didichuxing.doraemonkit.util.CoordinateUtils;
-import com.didichuxing.doraemonkit.util.LogHelper;
-
-import java.util.Arrays;
 
 /**
  * ================================================
@@ -20,7 +16,6 @@ import java.util.Arrays;
  * ================================================
  */
 public class AMapLocationChangedListenerProxy implements LocationSource.OnLocationChangedListener {
-    private static final String TAG = "AMapLocationChangedListenerProxy";
     LocationSource.OnLocationChangedListener mOnLocationChangedListener;
 
     public AMapLocationChangedListenerProxy(LocationSource.OnLocationChangedListener mOnLocationChangedListener) {
@@ -30,13 +25,10 @@ public class AMapLocationChangedListenerProxy implements LocationSource.OnLocati
 
     @Override
     public void onLocationChanged(Location location) {
-        if (GpsMockManager.getInstance().isMocking()) {
-            double[] res = CoordinateUtils.bd09ToGcj02(GpsMockManager.getInstance().getLongitude(), GpsMockManager.getInstance().getLatitude());
-            LogHelper.d("onLocationChanged", "===amap===origin_loc==>" + location.toString()
-                + "\n before_trans_loc==>" + GpsMockManager.getInstance().getLatitude() + "   lng==>" +GpsMockManager.getInstance().getLongitude()
-            + "\n after_trans_loc==>" + Arrays.toString(res));
-            location.setLatitude(res[1]);
-            location.setLongitude(res[0]);
+        GpsMockManager manager = GpsMockManager.getInstance();
+        if (manager.isMocking() && location != null) {
+            location.setLatitude(manager.getLatitude());
+            location.setLongitude(manager.getLongitude());
             location.setProvider(LocationManager.GPS_PROVIDER);
         }
         if (mOnLocationChangedListener != null) {

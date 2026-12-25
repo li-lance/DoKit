@@ -6,10 +6,6 @@
 //import android.util.Log
 //import android.view.View
 //import androidx.appcompat.app.AppCompatActivity
-//import com.baidu.location.BDAbstractLocationListener
-//import com.baidu.location.BDLocation
-//import com.baidu.location.LocationClient
-//import com.baidu.location.LocationClientOption
 //import com.didichuxing.doraemonkit.kit.core.ViewSetupHelper
 //import com.tencent.tencentmap.mapsdk.maps.CameraUpdateFactory
 //import com.tencent.tencentmap.mapsdk.maps.SupportMapFragment
@@ -22,7 +18,6 @@
 //class MapShowingLocationActivity : AppCompatActivity() {
 //    private lateinit var mRootView: View
 //    private var mTencentMap: TencentMap? = null
-//    private var mBaiduLocationClient: LocationClient? = null
 //    private var mCustomMarker: Marker? = null
 //    private var mLocationMarker: Marker? = null
 //    private var mAccuracyCircle: Circle? = null
@@ -63,43 +58,6 @@
 //        ViewSetupHelper.setupButton(mRootView, R.id.map_test_btn_3, "归位") {
 //            if (mCustomMarker != null) mTencentMap?.animateCamera(CameraUpdateFactory.newLatLng(mCustomMarker?.position))
 //        }
-//        ViewSetupHelper.setupButton(mRootView, R.id.map_test_btn_4, "启动定位") {
-//            startLocation()
-//        }
-//        ViewSetupHelper.setupButton(mRootView, R.id.map_test_btn_5, "停止定位") {
-//            stopLocation()
-//        }
-//    }
-//
-//    private var mbdLocationListener: BDAbstractLocationListener =
-//        object : BDAbstractLocationListener() {
-//            override fun onReceiveLocation(bdLocation: BDLocation) {
-//                Log.i(TAG, "百度定位===onReceiveLocation===lat==>" + bdLocation.latitude + "   lng==>" + bdLocation.longitude)
-//                setLocationMarker(bdLocation.latitude, bdLocation.longitude, 100f.toDouble())
-//            }
-//        }
-//
-//    @SuppressLint("MissingPermission")
-//    private fun startLocation() {
-//        //百度地图
-//        if (mBaiduLocationClient == null) {
-//            mBaiduLocationClient = LocationClient(this)
-//            //通过LocationClientOption设置LocationClient相关参数
-//            val option = LocationClientOption()
-//            // 打开gps
-//            option.isOpenGps = true
-//            // 设置坐标类型
-//            option.setCoorType("gcj02")
-//            option.setScanSpan(5000)
-//            mBaiduLocationClient!!.locOption = option
-//            mBaiduLocationClient!!.registerLocationListener(mbdLocationListener)
-//        }
-//        mBaiduLocationClient?.start()
-//    }
-//
-//    private fun stopLocation() {
-//        if (mBaiduLocationClient == null) return
-//        mBaiduLocationClient?.stop()
 //    }
 //
 //    private fun setMarker(lat: Double, lng: Double) {
@@ -149,7 +107,6 @@
 //
 //    override fun onDestroy() {
 //        super.onDestroy()
-//        stopLocation()
 //    }
 //
 //    companion object {

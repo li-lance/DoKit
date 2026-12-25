@@ -13,8 +13,6 @@
 //import com.amap.api.maps.model.MarkerOptions
 //import com.amap.api.maps.model.MyLocationStyle
 //import com.amap.api.services.route.*
-//import com.baidu.location.*
-//import com.baidu.mapapi.map.*
 //import com.tencent.map.geolocation.TencentLocation
 //import com.tencent.map.geolocation.TencentLocationListener
 //import com.tencent.map.geolocation.TencentLocationManager
@@ -34,7 +32,6 @@
 //    companion object {
 //        val TAG = "MapActivity"
 //        const val ZOOM_INDEX = 14.0
-//        const val BD_ZOOM_INDEX = 18.0
 //    }
 //
 //    private lateinit var aMap: AMap
@@ -48,7 +45,6 @@
 //        aMap.minZoomLevel = ZOOM_INDEX.toFloat()
 //        initAMapLocation()
 //        initTencentMapLocation()
-//        initBDMapLocation()
 //    }
 //
 //
@@ -99,62 +95,6 @@
 //
 //    }
 //
-//    /**
-//     * 百度地图回调
-//     */
-//    private lateinit var mBDLocationClient: LocationClient
-//
-//    private val mBDLocationListener: BDLocationListener =
-//        BDLocationListener { location ->
-//            location?.let {
-//                val locData: MyLocationData = MyLocationData.Builder()
-//                    .accuracy(location.radius) // 此处设置开发者获取到的方向信息，顺时针0-360
-//                    .direction(location.direction)
-//                    .latitude(location.latitude)
-//                    .longitude(location.longitude)
-//                    .build()
-//                bdmap_view.map.setMyLocationData(locData)
-//            }
-//        }
-//
-//
-//    lateinit var mBDMap: BaiduMap
-//
-//    /**
-//     * 初始化百度地图的定位
-//     */
-//    private fun initBDMapLocation() {
-//        mBDMap = bdmap_view.map
-//        mBDMap.isMyLocationEnabled = true
-//        val mapStatus: MapStatus = MapStatus.Builder()
-//            .zoom(BD_ZOOM_INDEX.toFloat())
-//            .build()
-//        mBDMap.setMapStatus(MapStatusUpdateFactory.newMapStatus(mapStatus))
-//        mBDMap.setMyLocationConfiguration(
-//            MyLocationConfiguration(
-//                MyLocationConfiguration.LocationMode.FOLLOWING,
-//                false,
-//                BitmapDescriptorFactory.fromResource(R.mipmap.ic_navi_map_gps_locked)
-//            )
-//        )
-//        //定位初始化
-//        mBDLocationClient = LocationClient(this)
-//
-//        //通过LocationClientOption设置LocationClient相关参数
-//        val option = LocationClientOption()
-//        option.isOpenGps = true // 打开gps
-//        option.setCoorType("bd09ll") // 设置坐标类型
-////        option.setScanSpan(5000)
-//
-//        //设置locationClientOption
-//        mBDLocationClient.locOption = option
-//        //注册LocationListener监听器
-//        mBDLocationClient.registerLocationListener(mBDLocationListener)
-//        //开启地图定位图层
-//        mBDLocationClient.start()
-//
-//
-//    }
 //
 //
 //    /**
@@ -270,7 +210,6 @@
 //    override fun onResume() {
 //        tencentmap_view.onResume()
 //        amap_view.onResume()
-//        bdmap_view.onResume()
 //        super.onResume()
 //
 //    }
@@ -278,7 +217,6 @@
 //    override fun onPause() {
 //        tencentmap_view.onPause()
 //        amap_view.onPause()
-//        bdmap_view.onPause()
 //        super.onPause()
 //    }
 //
@@ -290,9 +228,6 @@
 //    override fun onDestroy() {
 //        tencentmap_view.onDestroy()
 //        amap_view.onDestroy()
-//        mBDLocationClient.stop()
-//        bdmap_view.onDestroy()
-//        bdmap_view.map.isMyLocationEnabled = false
 //        super.onDestroy()
 //
 //    }

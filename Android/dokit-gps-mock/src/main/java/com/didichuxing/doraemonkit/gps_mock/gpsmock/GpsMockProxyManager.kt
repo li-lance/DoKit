@@ -4,8 +4,6 @@ import android.location.Location
 import android.location.LocationListener
 import com.amap.api.location.AMapLocationListener
 import com.amap.api.navi.AMapNaviListener
-import com.baidu.location.BDAbstractLocationListener
-import com.baidu.location.BDLocationListener
 import com.didichuxing.doraemonkit.gps_mock.gpsmock.LocationHooker.LocationListenerProxy
 import com.didichuxing.doraemonkit.gps_mock.map.*
 import com.tencent.map.geolocation.TencentLocation
@@ -19,9 +17,6 @@ object GpsMockProxyManager {
     private val mAMapLocationChangedListenerProxies: MutableList<AMapLocationChangedListenerProxy?> =
         ArrayList()
     private val mAMapNaviListenerProxies: MutableList<AMapNaviListenerProxy?> = ArrayList()
-    private val mBDAbsLocationListenerProxies: MutableList<BDAbsLocationListenerProxy?> =
-        ArrayList()
-    private val mBDLocationListenerProxies: MutableList<BDLocationListenerProxy?> = ArrayList()
     private val mTencentLocationListenerProxies: MutableList<TencentLocationListenerProxy?> =
         ArrayList()
     private val mLocationListenerProxies: MutableList<LocationListenerProxy> = ArrayList()
@@ -38,14 +33,6 @@ object GpsMockProxyManager {
 
     fun addAMapNaviListenerProxy(aMapNaviListenerProxy: AMapNaviListenerProxy) {
         mAMapNaviListenerProxies.add(aMapNaviListenerProxy)
-    }
-
-    fun addBDAbsLocationListenerProxy(bdAbsLocationListenerProxy: BDAbsLocationListenerProxy) {
-        mBDAbsLocationListenerProxies.add(bdAbsLocationListenerProxy)
-    }
-
-    fun addBDLocationListenerProxy(bdLocationListenerProxy: BDLocationListenerProxy) {
-        mBDLocationListenerProxies.add(bdLocationListenerProxy)
     }
 
     fun addTencentLocationListenerProxy(tencentLocationListenerProxy: TencentLocationListenerProxy) {
@@ -101,31 +88,6 @@ object GpsMockProxyManager {
         return null
     }
 
-    fun removeBDLocationListener(listener: BDLocationListener):BDLocationListenerProxy? {
-        val it = mBDLocationListenerProxies.iterator()
-        while (it.hasNext()) {
-            val proxy = it.next()
-            if (proxy?.mBdLocationListener === listener) {
-                it.remove()
-                return proxy
-            }
-        }
-
-        return null
-    }
-
-    fun removeBDAbsLocationListener(listener: BDAbstractLocationListener): BDAbsLocationListenerProxy? {
-        val it = mBDAbsLocationListenerProxies.iterator()
-        while (it.hasNext()) {
-            val proxy = it.next()
-            if (proxy?.mBdLocationListener === listener) {
-                it.remove()
-                return proxy
-            }
-        }
-        return null
-    }
-
     fun removeLocationListener(listener: LocationListener) {
         val it = mLocationListenerProxies.iterator()
         while (it.hasNext()) {
@@ -148,8 +110,6 @@ object GpsMockProxyManager {
 
     fun clearProxy() {
         mAMapLocationListenerProxies.clear()
-        mBDAbsLocationListenerProxies.clear()
-        mBDLocationListenerProxies.clear()
         mTencentLocationListenerProxies.clear()
         mLocationListenerProxies.clear()
     }
@@ -165,16 +125,6 @@ object GpsMockProxyManager {
 
         try {
             notifyAMapLocationListenerProxy(location)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        try {
-            notifyBDAbsLocationListenerProxy(location)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        try {
-            notifyBDLocationListenerProxy(location)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -213,22 +163,6 @@ object GpsMockProxyManager {
 
         }
 
-    }
-
-    private fun notifyBDAbsLocationListenerProxy(location: Location?) {
-        if (location != null) {
-            for (bdAbsLocationListenerProxy in mBDAbsLocationListenerProxies) {
-                bdAbsLocationListenerProxy?.onReceiveLocation(LocationBuilder.toBdLocation(location))
-            }
-        }
-    }
-
-    private fun notifyBDLocationListenerProxy(location: Location?) {
-        if (location != null) {
-            for (bdLocationListenerProxy in mBDLocationListenerProxies) {
-                bdLocationListenerProxy?.onReceiveLocation(LocationBuilder.toBdLocation(location))
-            }
-        }
     }
 
     private fun notifyTencentLocationListenerProxy(location: Location?) {

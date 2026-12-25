@@ -66,12 +66,10 @@ android {
     sourceSets {
         debug {
             manifest.srcFile 'src/debug/java/AndroidManifest.xml'
-            jniLibs.srcDir 'libs'
         }
 
         release {
             manifest.srcFile 'src/release/java/AndroidManifest.xml'
-            jniLibs.srcDir 'libs'
         }
     }
 
@@ -118,7 +116,6 @@ dokit {
     }
     gps {
         didi true
-        baidu true
     }
 }
 
@@ -148,7 +145,6 @@ dokit {
 
 
 dependencies {
-    implementation fileTree(dir: 'libs', include: ['*.jar'])
 
     implementation project(path: ':dokit-util')
     implementation project(path: ':dokit-mc')
@@ -209,8 +205,6 @@ dependencies {
 //    implementation rootProject.ext.dependencies["tencent_map"]
 //    implementation rootProject.ext.dependencies["tencent_map_util"]
 //    debugImplementation rootProject.ext.dependencies["leakcanary-android"]
-    //百度地图定位
-//    implementation files('libs/BaiduLBS_Android.jar')
     //腾讯x5
     implementation rootProject.ext.dependencies["tbs"]
     debugImplementation rootProject.ext.dependencies["leakcanary_android"]

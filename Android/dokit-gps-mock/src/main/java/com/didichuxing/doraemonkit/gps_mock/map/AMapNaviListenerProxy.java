@@ -3,8 +3,10 @@ package com.didichuxing.doraemonkit.gps_mock.map;
 import androidx.annotation.NonNull;
 
 import com.amap.api.navi.AMapNaviListener;
-import com.amap.api.navi.model.AMapCalcRouteResult;
 import com.amap.api.navi.model.AMapNaviLocation;
+import com.amap.api.navi.model.NaviLatLng;
+import com.didichuxing.doraemonkit.config.GpsMockConfig;
+import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager;
 import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockProxyManager;
 
 /**
@@ -15,13 +17,12 @@ import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockProxyManager;
  * @author <a href="realonlyone@126.com">zhangjun</a>
  * @version 1.0
  * @Date 2023/3/28 8:13 下午
- * @Description 用一句话说明文件功能
+ * @Description 模拟高德导航定位，其他回调直接转发给宿主。
  */
 
 public class AMapNaviListenerProxy extends AMapNaviListenerProxyNoOp {
 
     public AMapNaviListener aMapNaviListener;
-    private AMapNaviListenerProxyDelegate delegate;
 
     public static AMapNaviListener register(AMapNaviListener listener) {
         if (listener == null || listener instanceof AMapNaviListenerProxy) return listener;
@@ -37,19 +38,16 @@ public class AMapNaviListenerProxy extends AMapNaviListenerProxyNoOp {
     public AMapNaviListenerProxy(@NonNull AMapNaviListener naviListener) {
         super(naviListener);
         this.aMapNaviListener = naviListener;
-        delegate = new AMapNaviListenerProxyDelegate();
         GpsMockProxyManager.INSTANCE.addAMapNaviListenerProxy(this);
     }
 
     @Override
     public void onLocationChange(AMapNaviLocation aMapNaviLocation) {
-        delegate.onLocationChange(aMapNaviLocation);
+        GpsMockManager manager = GpsMockManager.getInstance();
+        if (aMapNaviLocation != null && manager.isMocking()) {
+            aMapNaviLocation.setCoord(new NaviLatLng(manager.getLatitude(), manager.getLongitude()));
+            aMapNaviLocation.setSpeed(GpsMockConfig.getRouteMockSpeed());
+        }
         super.onLocationChange(aMapNaviLocation);
-    }
-
-    @Override
-    public void onCalculateRouteSuccess(AMapCalcRouteResult aMapCalcRouteResult) {
-        delegate.onCalculateRouteSuccess(aMapCalcRouteResult);
-        super.onCalculateRouteSuccess(aMapCalcRouteResult);
     }
 }

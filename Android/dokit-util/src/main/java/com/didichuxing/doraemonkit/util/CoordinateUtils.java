@@ -12,41 +12,8 @@ import static java.lang.Math.PI;
  */
 public final class CoordinateUtils {
 
-    private final static double X_PI = 3.14159265358979324 * 3000.0 / 180.0;
     private final static double A    = 6378245.0;
     private final static double EE   = 0.00669342162296594323;
-
-    /**
-     * BD09 坐标转 GCJ02 坐标
-     *
-     * @param lng BD09 坐标纬度
-     * @param lat BD09 坐标经度
-     * @return GCJ02 坐标：[经度，纬度]
-     */
-    public static double[] bd09ToGcj02(double lng, double lat) {
-        double x = lng - 0.0065;
-        double y = lat - 0.006;
-        double z = Math.sqrt(x * x + y * y) - 0.00002 * Math.sin(y * X_PI);
-        double theta = Math.atan2(y, x) - 0.000003 * Math.cos(x * X_PI);
-        double gg_lng = z * Math.cos(theta);
-        double gg_lat = z * Math.sin(theta);
-        return new double[]{gg_lng, gg_lat};
-    }
-
-    /**
-     * GCJ02 坐标转 BD09 坐标
-     *
-     * @param lng GCJ02 坐标经度
-     * @param lat GCJ02 坐标纬度
-     * @return BD09 坐标：[经度，纬度]
-     */
-    public static double[] gcj02ToBd09(double lng, double lat) {
-        double z = Math.sqrt(lng * lng + lat * lat) + 0.00002 * Math.sin(lat * X_PI);
-        double theta = Math.atan2(lat, lng) + 0.000003 * Math.cos(lng * X_PI);
-        double bd_lng = z * Math.cos(theta) + 0.0065;
-        double bd_lat = z * Math.sin(theta) + 0.006;
-        return new double[]{bd_lng, bd_lat};
-    }
 
     /**
      * GCJ02 坐标转 WGS84 坐标
@@ -94,31 +61,6 @@ public final class CoordinateUtils {
         double mglat = lat + dlat;
         double mglng = lng + dlng;
         return new double[]{mglng, mglat};
-    }
-
-    /**
-     * BD09 坐标转 WGS84 坐标
-     *
-     * @param lng BD09 坐标经度
-     * @param lat BD09 坐标纬度
-     * @return WGS84 坐标：[经度，纬度]
-     */
-    public static double[] bd09ToWGS84(double lng, double lat) {
-        double[] gcj = bd09ToGcj02(lng, lat);
-        return gcj02ToWGS84(gcj[0], gcj[1]);
-    }
-
-
-    /**
-     * WGS84 坐标转 BD09 坐标
-     *
-     * @param lng WGS84 坐标经度
-     * @param lat WGS84 坐标纬度
-     * @return BD09 坐标：[经度，纬度]
-     */
-    public static double[] wgs84ToBd09(double lng, double lat) {
-        double[] gcj = wgs84ToGcj02(lng, lat);
-        return gcj02ToBd09(gcj[0], gcj[1]);
     }
 
     /**

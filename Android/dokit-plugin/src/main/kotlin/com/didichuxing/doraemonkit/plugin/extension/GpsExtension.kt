@@ -15,7 +15,6 @@ package com.didichuxing.doraemonkit.plugin.extension
 
 open class GpsExtension(
     var local: Boolean = true,
-    var baidu: Boolean = true,
     var tencent: Boolean = true,
     var amap: Boolean = true,
     var didi: Boolean = true
@@ -24,10 +23,6 @@ open class GpsExtension(
 
     fun local(boolean: Boolean) {
         local = boolean
-    }
-
-    fun baidu(boolean: Boolean) {
-        baidu = boolean
     }
 
     fun tencent(boolean: Boolean) {
@@ -43,6 +38,6 @@ open class GpsExtension(
     }
 
     override fun toString(): String {
-        return "GpsExtension(local=$local, baidu=$baidu, tencent=$tencent, didi=$didi)"
+        return "GpsExtension(local=$local, amap=$amap, tencent=$tencent, didi=$didi)"
     }
 }

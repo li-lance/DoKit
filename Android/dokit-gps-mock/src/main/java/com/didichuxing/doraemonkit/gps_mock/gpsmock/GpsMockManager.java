@@ -6,15 +6,10 @@ import android.os.Build;
 import android.os.Bundle;
 
 import com.didichuxing.doraemonkit.config.GpsMockConfig;
-import com.didichuxing.doraemonkit.gps_mock.common.BdMapRouteData;
-import com.didichuxing.doraemonkit.gps_mock.common.Utils;
 import com.didichuxing.doraemonkit.model.LatLng;
-import com.didichuxing.doraemonkit.util.LogHelper;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -22,16 +17,11 @@ import java.util.List;
  */
 
 public class GpsMockManager {
-    private static final String TAG = "GpsMockManager";
-
     private static double mLatitude = -1;
     private static double mLongitude = -1;
 
     private static boolean isMocking;
-    private RouteMockThread mRouteMockThread;
-
-    // 待mock的路径(百度驾车路线)
-    private BdMapRouteData mBdMockDrivingRouteLine;
+    private volatile RouteMockThread mRouteMockThread;
 
     /**
      * 高德导航SDK 在接收到定位之后，会将定位和路线进行吸附，如果这里也进行mock会造成
@@ -147,15 +137,8 @@ public class GpsMockManager {
     }
 
     public boolean isMockingRoute() {
-        return mRouteMockThread != null && mRouteMockThread.isMocking();
-    }
-
-    public BdMapRouteData getBdMockDrivingRouteLine() {
-        return mBdMockDrivingRouteLine;
-    }
-
-    public void setBdMockDrivingRouteLine(BdMapRouteData bdMockDrivingRouteLine) {
-        mBdMockDrivingRouteLine = bdMockDrivingRouteLine;
+        RouteMockThread route = mRouteMockThread;
+        return route != null && route.isMocking();
     }
 
     public void performMock(LatLng latLng) {
@@ -164,187 +147,43 @@ public class GpsMockManager {
         GpsMockConfig.saveMockLocation(new LatLng(latLng.latitude, latLng.longitude));
     }
 
-    public void startMockRouteLine(List<com.baidu.mapapi.model.LatLng> points, double speed, RouteMockThread.RouteMockStatusCallback statusCallback) {
-        if (isMockingRoute() || points == null || mBdMockDrivingRouteLine == null) return;
-        List<LatLng> converted = new ArrayList<>(points.size());
-        for (com.baidu.mapapi.model.LatLng point : points) {
-            converted.add(new LatLng(point.latitude, point.longitude));
-        }
-        startRoutePlayback(converted, mBdMockDrivingRouteLine.getTotalDistance(), speed, statusCallback);
-    }
-
-    /** Coordinates are in the same internal format as performMock. */
+    /** Points use the same GCJ-02 coordinates as performMock. */
     public void startRoutePlayback(List<LatLng> points, double distanceMeters, double speedKmh,
                                    RouteMockThread.RouteMockStatusCallback callback) {
         if (isMockingRoute() || points.isEmpty() || distanceMeters <= 0 || speedKmh <= 0) return;
         long interval = Math.round(distanceMeters * 3600 / (speedKmh * Math.max(1, points.size() - 1)));
-        mRouteMockThread = new RouteMockThread();
-        mRouteMockThread.setIntervalTime(Math.max(1L, interval));
-        mRouteMockThread.setPoints(points);
-        mRouteMockThread.setRouteMockStatusCallback(callback);
-        mRouteMockThread.setMocking(true);
-        mRouteMockThread.start();
+        RouteMockThread route = new RouteMockThread();
+        route.setIntervalTime(Math.max(1L, interval));
+        route.setPoints(points);
+        route.setRouteMockStatusCallback(callback);
+        route.setMocking(true);
+        mRouteMockThread = route;
+        route.start();
     }
 
     public void setStatusCallback(RouteMockThread.RouteMockStatusCallback statusCallback) {
-        if (mRouteMockThread != null) {
-            mRouteMockThread.setRouteMockStatusCallback(statusCallback);
-        }
+        RouteMockThread route = mRouteMockThread;
+        if (route != null) route.setRouteMockStatusCallback(statusCallback);
     }
 
     public void removeStatusCallback() {
-        if (mRouteMockThread != null) {
-            mRouteMockThread.clearRouteMockStatusCallback();
-        }
+        setStatusCallback(null);
     }
 
     /**
      * 停止模拟.
      */
     public void interruptRouteMockThread() {
-        if (GpsMockManager.getInstance().isMockingRoute()) {
-            mRouteMockThread.interrupt();
-        }
+        RouteMockThread route = mRouteMockThread;
+        mRouteMockThread = null;
+        if (route != null) route.cancelPlayback();
     }
 
     /**
      * @param suspend true: 暂停模拟; false:继续模拟
      */
     public void suspendRouteMock(boolean suspend) {
-        if (isMockingRoute()) {
-            mRouteMockThread.notifyThread(suspend);
-        }
-    }
-
-    public void calculateOriginRouteWithLocLost(double progressLow, double progressHigh) {
-        BdMapRouteData bdMapRouteData = GpsMockManager.getInstance().getBdMockDrivingRouteLine();
-        if (bdMapRouteData == null) return;
-        List<com.baidu.mapapi.model.LatLng> originRoutePoints = bdMapRouteData.getAllPoints();
-        int totalPointsSize = originRoutePoints.size();
-        if (totalPointsSize < 2) return;
-
-        int startIndex = Math.round((totalPointsSize / 100.0f) * (int) progressLow);
-        int endIndex = Math.round((totalPointsSize / 100.0f) * (int) progressHigh);
-        if (endIndex <= startIndex) return;
-        int startLostIndex = startIndex > 0 ? (startIndex - 1) : 0;
-        if (endIndex > totalPointsSize) {
-            endIndex = totalPointsSize - 1;
-        }
-
-        startIndex = startIndex <= 0 ? 1 : startIndex;
-        endIndex = endIndex == totalPointsSize ? (endIndex - 1) : endIndex;
-        com.baidu.mapapi.model.LatLng originRouteStartLostPoint = originRoutePoints.get(startLostIndex);
-        com.baidu.mapapi.model.LatLng originRouteEndLostPoint = originRoutePoints.get(endIndex);
-        bdMapRouteData.mOriginRouteStartLostPoint = originRouteStartLostPoint;
-        bdMapRouteData.mOriginRouteEndLostPoint = originRouteEndLostPoint;
-
-        List<com.baidu.mapapi.model.LatLng> tempLostLocOriginRoutePoints = new ArrayList<>();
-        tempLostLocOriginRoutePoints.addAll(originRoutePoints.subList(0, startIndex));
-        tempLostLocOriginRoutePoints.addAll(originRoutePoints.subList(endIndex, totalPointsSize));
-        bdMapRouteData.setOriginRouteLostLocPoints(tempLostLocOriginRoutePoints);
-    }
-
-    public void calculateDriftRouteWithLocLost(double progressLow, double progressHigh) {
-        BdMapRouteData bdMapRouteData = GpsMockManager.getInstance().getBdMockDrivingRouteLine();
-        if (bdMapRouteData == null) return;
-        List<com.baidu.mapapi.model.LatLng> randomDriftPoints = bdMapRouteData.getRandomDriftPoints();
-        List<com.baidu.mapapi.model.LatLng> routeDriftPoints = bdMapRouteData.getRouteDriftPoints();
-        int totalPointsSize = randomDriftPoints.size();
-        if (totalPointsSize < 2) return;
-        int startIndex = Math.round((totalPointsSize / 100.0f) * (int) progressLow);
-        int endIndex = Math.round((totalPointsSize / 100.0f) * (int) progressHigh);
-        if (endIndex <= startIndex) return;
-        int startLostIndex = startIndex > 0 ? (startIndex - 1) : 0;
-        if (endIndex > totalPointsSize) {
-            endIndex = totalPointsSize - 1;
-        }
-
-        startIndex = startIndex <= 0 ? 1 : startIndex;
-        endIndex = endIndex == totalPointsSize ? (endIndex - 1) : endIndex;
-
-        com.baidu.mapapi.model.LatLng randomDriftStartLostPoint = randomDriftPoints.get(startLostIndex);
-        com.baidu.mapapi.model.LatLng randomDriftEndLostPoint = randomDriftPoints.get(endIndex);
-        bdMapRouteData.mRandomDriftStartLostPoint = randomDriftStartLostPoint;
-        bdMapRouteData.mRandomDriftEndLostPoint = randomDriftEndLostPoint;
-        com.baidu.mapapi.model.LatLng routeDriftStartLostPoint = routeDriftPoints.get(startLostIndex);
-        com.baidu.mapapi.model.LatLng routeDriftEndLostPoint = routeDriftPoints.get(endIndex);
-        bdMapRouteData.mRouteDriftStartLostPoint = routeDriftStartLostPoint;
-        bdMapRouteData.mRouteDriftEndLostPoint = routeDriftEndLostPoint;
-
-        List<com.baidu.mapapi.model.LatLng> tempLostLocRandomDriftPoints = new ArrayList<>();
-        tempLostLocRandomDriftPoints.addAll(randomDriftPoints.subList(0, startIndex));
-        tempLostLocRandomDriftPoints.addAll(randomDriftPoints.subList(endIndex, totalPointsSize));
-        bdMapRouteData.setRandomDriftPoints(tempLostLocRandomDriftPoints);
-        List<com.baidu.mapapi.model.LatLng> tempLostLocRouteDriftPoints = new ArrayList<>();
-        tempLostLocRouteDriftPoints.addAll(routeDriftPoints.subList(0, startIndex));
-        tempLostLocRouteDriftPoints.addAll(routeDriftPoints.subList(endIndex, totalPointsSize));
-        bdMapRouteData.setRouteDriftPoints(tempLostLocRouteDriftPoints);
-    }
-
-    public void calculateDriftRoute(double radius, double progressLow, double progressHigh) {
-        Double orientLatDiffer = null;
-        BdMapRouteData bdMapRouteData = GpsMockManager.getInstance().getBdMockDrivingRouteLine();
-        if (bdMapRouteData != null && bdMapRouteData.getAllPoints().size() > 0) {
-            List<com.baidu.mapapi.model.LatLng> allPoints = bdMapRouteData.getAllPoints();
-            int totalPointsSize = allPoints.size();
-            List<com.baidu.mapapi.model.LatLng> randomDriftPoints = new ArrayList<>();
-            List<com.baidu.mapapi.model.LatLng> routeDriftPoints = new ArrayList<>();
-
-            List<com.baidu.mapapi.model.LatLng> rangeDriftPoints;
-            int startIndex = Math.round((totalPointsSize / 100.0f) * (int) progressLow);
-            int endIndex = Math.round((totalPointsSize / 100.0f) * (int) progressHigh);
-            if (endIndex >= totalPointsSize) {
-                endIndex = totalPointsSize - 1;
-            }
-            rangeDriftPoints = bdMapRouteData.getAllPoints().subList(startIndex, endIndex);
-
-            int rangeDriftPointsSize = rangeDriftPoints.size();
-            // 从漂移段里再抽稀出10%的坐标点进行随机漂移
-            int randomPointsSize = Math.round(rangeDriftPointsSize * 0.1f);
-            if (randomPointsSize > rangeDriftPointsSize) {
-                randomPointsSize = rangeDriftPointsSize;
-            }
-
-            // 获取随机坐标点的索引值
-            HashSet<Integer> randomIndexSet = new HashSet<>();
-            Utils.randomSet(0, rangeDriftPointsSize, randomPointsSize, randomIndexSet);
-            LogHelper.d(TAG, "randomPointsSize:" + randomPointsSize + " rangeDriftPointsSize:" + rangeDriftPointsSize + " randomIndexSet " + randomIndexSet);
-
-            for (int i = 0; i < rangeDriftPointsSize; i++) {
-                com.baidu.mapapi.model.LatLng point = rangeDriftPoints.get(i);
-                double[] rangeAround = Utils.getAround(point.latitude, point.longitude, radius);
-
-                if (randomIndexSet.contains(i)) {
-                    double[] randomLatLng = Utils.getRandomLatLng(point.latitude, point.longitude, radius, rangeAround);
-                    com.baidu.mapapi.model.LatLng randomPoint = new com.baidu.mapapi.model.LatLng(randomLatLng[0], randomLatLng[1]);
-                    randomDriftPoints.add(randomPoint);
-                } else {
-                    randomDriftPoints.add(point);
-                }
-
-                // 所有点偏移量都一样,即可实现路径整体平移效果.
-                if (orientLatDiffer == null) {
-                    orientLatDiffer = Utils.getOrientLatDiffer(rangeAround);
-                }
-
-                double[] orientLatLng = Utils.getOrientationLatLng(point.latitude, point.longitude, radius, rangeAround, orientLatDiffer);
-                com.baidu.mapapi.model.LatLng orientPoint = new com.baidu.mapapi.model.LatLng(orientLatLng[0], orientLatLng[1]);
-                routeDriftPoints.add(orientPoint);
-            }
-
-            List<com.baidu.mapapi.model.LatLng> start = allPoints.subList(0, startIndex);
-            List<com.baidu.mapapi.model.LatLng> end = allPoints.subList(endIndex, totalPointsSize);
-            randomDriftPoints.addAll(randomDriftPoints.size(), end);
-            randomDriftPoints.addAll(0, start);
-            int randomDriftDistance = (int) Math.round(Utils.getRouteDistance(randomDriftPoints));
-            bdMapRouteData.setRandomDriftPoints(randomDriftPoints);
-            bdMapRouteData.setRandomDriftDistance(randomDriftDistance);
-
-            routeDriftPoints.addAll(routeDriftPoints.size(), end);
-            routeDriftPoints.addAll(0, start);
-            int routeDriftDistance = (int) Math.round(Utils.getRouteDistance(routeDriftPoints));
-            bdMapRouteData.setRouteDriftPoints(routeDriftPoints);
-            bdMapRouteData.setRouteDriftDistance(routeDriftDistance);
-        }
+        RouteMockThread route = mRouteMockThread;
+        if (route != null && route.isMocking()) route.notifyThread(suspend);
     }
 }

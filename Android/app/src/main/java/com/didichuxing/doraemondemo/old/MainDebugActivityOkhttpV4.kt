@@ -21,10 +21,6 @@ package com.didichuxing.doraemondemo.old//package com.didichuxing.doraemondemo
 //import com.amap.api.location.AMapLocationClient
 //import com.amap.api.location.AMapLocationClientOption
 //import com.amap.api.location.AMapLocationListener
-//import com.baidu.location.BDAbstractLocationListener
-//import com.baidu.location.BDLocation
-//import com.baidu.location.LocationClient
-//import com.baidu.location.LocationClientOption
 //import com.didichuxing.doraemonkit.util.ConvertUtils
 //import com.didichuxing.doraemonkit.util.ThreadUtils
 //import com.didichuxing.doraemonkit.util.ThreadUtils.SimpleTask

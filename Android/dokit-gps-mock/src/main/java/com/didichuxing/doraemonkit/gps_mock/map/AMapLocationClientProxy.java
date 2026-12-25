@@ -5,7 +5,6 @@ import android.location.LocationManager;
 import com.amap.api.location.AMapLocation;
 import com.didichuxing.doraemonkit.config.GpsMockConfig;
 import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager;
-import com.didichuxing.doraemonkit.util.CoordinateUtils;
 
 /** 统一处理 getLastKnownLocation 的返回值和定位监听回调。 */
 public class AMapLocationClientProxy {
@@ -26,9 +25,8 @@ public class AMapLocationClientProxy {
         } else {
             location = original.clone();
         }
-        double[] gcj02 = CoordinateUtils.bd09ToGcj02(manager.getLongitude(), manager.getLatitude());
-        location.setLongitude(gcj02[0]);
-        location.setLatitude(gcj02[1]);
+        location.setLongitude(manager.getLongitude());
+        location.setLatitude(manager.getLatitude());
         location.setProvider(LocationManager.GPS_PROVIDER);
         if (manager.isMockingRoute()) {
             location.setSpeed(GpsMockConfig.getRouteMockSpeed());

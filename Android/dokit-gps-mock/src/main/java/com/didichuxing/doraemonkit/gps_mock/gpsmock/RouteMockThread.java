@@ -28,7 +28,7 @@ public class RouteMockThread extends Thread {
                 }
                 LatLng point = mPoints.get(mIndex++);
                 ThreadUtils.runOnUiThread(() -> {
-                    if (!isInterrupted()) GpsMockManager.getInstance().performMock(point);
+                    if (mIsMocking) GpsMockManager.getInstance().performMock(point);
                 });
                 if (mIndex < mPoints.size()) Thread.sleep(mIntervalTime);
             }
@@ -36,6 +36,7 @@ public class RouteMockThread extends Thread {
             interrupt();
         } finally {
             ThreadUtils.runOnUiThread(() -> {
+                if (!mIsMocking) return;
                 mIsMocking = false;
                 ToastUtils.showShort("轨迹模拟已结束");
                 RouteMockStatusCallback callback = mRouteMockStatusCallback;
@@ -54,6 +55,13 @@ public class RouteMockThread extends Thread {
             mSuspend = suspend;
             if (!suspend) mWaitMonitor.notifyAll();
         }
+    }
+
+    // Called on the UI thread. Invalidate queued points before the view refreshes.
+    void cancelPlayback() {
+        mIsMocking = false;
+        mRouteMockStatusCallback = null;
+        interrupt();
     }
 
     public boolean isSuspend() {

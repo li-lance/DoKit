@@ -5,13 +5,16 @@ import com.amap.api.location.AMapLocationListener;
 import com.amap.api.navi.AMapNaviListener;
 import com.amap.api.navi.MyNaviListener;
 import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager;
-import com.didichuxing.doraemonkit.util.CoordinateUtils;
+import com.didichuxing.doraemonkit.model.LatLng;
+
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
 import org.junit.Test;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.*;
@@ -21,7 +24,21 @@ public class AMapCompatibilityTest {
 
     @After
     public void stopMock() {
+        manager.interruptRouteMockThread();
         manager.stopMock();
+    }
+
+    @Test
+    public void cancellingRouteResetsStateBeforeTheNextUiFrame() {
+        List<LatLng> points = Arrays.asList(new LatLng(30, 120), new LatLng(31, 121));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            for (int repeat = 0; repeat < 2; repeat++) {
+                manager.startRoutePlayback(points, 1000, 36, () -> fail("cancelled route finished"));
+                assertTrue(manager.isMockingRoute());
+                manager.interruptRouteMockThread();
+                assertFalse(manager.isMockingRoute());
+            }
+        });
     }
 
     @Test
@@ -41,14 +58,13 @@ public class AMapCompatibilityTest {
         AMapLocation cached = new AMapLocation("network");
         cached.setCity("北京");
         cached.setLatitude(30);
-        double[] expected = CoordinateUtils.bd09ToGcj02(116.41, 39.91);
         for (AMapLocation original : new AMapLocation[]{null, failed, cached}) {
             AMapLocation result = AMapLocationClientProxy.mockLocation(original);
             assertNotSame(original, result);
             assertEquals(AMapLocation.LOCATION_SUCCESS, result.getErrorCode());
             assertEquals("gps", result.getProvider());
-            assertEquals(expected[0], result.getLongitude(), 1e-7);
-            assertEquals(expected[1], result.getLatitude(), 1e-7);
+            assertEquals(116.41, result.getLongitude(), 1e-7);
+            assertEquals(39.91, result.getLatitude(), 1e-7);
         }
         assertEquals(12, failed.getErrorCode());
         assertEquals(30, cached.getLatitude(), 0);

@@ -67,6 +67,7 @@ tasks.register('verifyDoKit') {
     doLast {
         new ZipFile(transformed.singleFile).withCloseable { zip ->
             assert zip.getEntry('sample/dokit/library/LocalBusiness.class') != null
+            assert !zip.entries().any { it.name.startsWith('com/baidu/') }
             def readClass = { path ->
                 def node = new ClassNode()
                 zip.getInputStream(zip.getEntry(path + '.class')).withCloseable {

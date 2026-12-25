@@ -19,7 +19,6 @@ import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager
 import com.didichuxing.doraemonkit.kit.core.AbsDoKitView
 import com.didichuxing.doraemonkit.kit.core.DoKitViewLayoutParams
 import com.didichuxing.doraemonkit.util.ConvertUtils
-import com.didichuxing.doraemonkit.util.CoordinateUtils
 import com.didichuxing.doraemonkit.util.LogHelper
 import kotlin.math.ceil
 
@@ -83,9 +82,7 @@ class AMapRealNavMockView : AbsDoKitView() {
                     if (points.isEmpty()) return
                     val index = ceil(points.lastIndex * progress / 100.0).toInt()
                     val point = points[index]
-                    // 导航路径使用 GCJ-02，模拟位置管理器统一接收 BD-09。
-                    val bd09 = CoordinateUtils.gcj02ToBd09(point.longitude, point.latitude)
-                    GpsMockManager.getInstance().mockLocationWithNotify(bd09[1], bd09[0])
+                    GpsMockManager.getInstance().mockLocationWithNotify(point.latitude, point.longitude)
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {

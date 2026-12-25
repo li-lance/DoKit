@@ -59,6 +59,6 @@ open class AbsClassTransformer : ClassTransformer {
 internal fun commonVisitors(common: CommClassTransformer = CommClassTransformer()) = listOf(
     common, ThirdLibsClassTransformer(),
     Okhttp3ClassTransformer(), UrlConnectionTransformer(), WebViewClassTransformer(),
-    GPSClassTransformer(), GPSAMapClassTransformer(), GPSBDClassTransformer(), GPSTencentClassTransformer(),
+    GPSClassTransformer(), GPSAMapClassTransformer(), GPSTencentClassTransformer(),
     BigImgClassTransformer(), GSMClassTransformer(), EnterMSClassTransformer()
 )

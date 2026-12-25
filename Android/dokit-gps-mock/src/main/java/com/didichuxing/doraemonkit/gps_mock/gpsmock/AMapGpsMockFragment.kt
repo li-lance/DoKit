@@ -11,7 +11,6 @@ import com.didichuxing.doraemonkit.config.GpsMockConfig
 import com.didichuxing.doraemonkit.gps_mock.R
 import com.didichuxing.doraemonkit.kit.core.BaseFragment
 import com.didichuxing.doraemonkit.model.LatLng
-import com.didichuxing.doraemonkit.util.CoordinateUtils
 import com.didichuxing.doraemonkit.widget.titlebar.HomeTitleBar
 
 /** Manual entry remains available without creating a map or contacting a search service. */
@@ -45,8 +44,7 @@ class AMapGpsMockFragment : BaseFragment(), RouteMockThread.RouteMockStatusCallb
         status = findViewById(R.id.dk_amap_status)
         speed.setText(GpsMockConfig.getRouteMockSpeed().toString())
         GpsMockConfig.getMockLocation()?.let {
-            val gcj = CoordinateUtils.bd09ToGcj02(it.longitude, it.latitude)
-            point.setText("${gcj[0]},${gcj[1]}")
+            point.setText("${it.longitude},${it.latitude}")
         }
         manual.isChecked = GpsMockConfig.isPosMockOpen() && GpsMockConfig.isGPSMockOpen()
         route.isChecked = manager.isMockingRoute ||
@@ -66,7 +64,7 @@ class AMapGpsMockFragment : BaseFragment(), RouteMockThread.RouteMockStatusCallb
         mock.setOnClickListener {
             val gcj = readPoint(point) ?: return@setOnClickListener
             activate(false)
-            manager.performMock(gcj.toMockPoint())
+            manager.performMock(gcj)
             status.setText(R.string.dk_amap_running)
             picker?.showPoint(gcj)
         }
@@ -128,7 +126,7 @@ class AMapGpsMockFragment : BaseFragment(), RouteMockThread.RouteMockStatusCallb
                     else -> {
                         activate(true)
                         GpsMockConfig.putRouteMockSpeed(kmh)
-                        manager.startRoutePlayback(points.map { it.toMockPoint() }, distance, kmh.toDouble(), this)
+                        manager.startRoutePlayback(points, distance, kmh.toDouble(), this)
                         picker?.showRoute(points)
                         status.setText(R.string.dk_amap_route_running)
                     }
@@ -166,7 +164,6 @@ class AMapGpsMockFragment : BaseFragment(), RouteMockThread.RouteMockStatusCallb
     private fun stop() {
         request?.cancel()
         request = null
-        manager.removeStatusCallback()
         manager.interruptRouteMockThread()
         clearMockState()
         status.text = ""
@@ -211,10 +208,4 @@ internal fun parseGcjPoint(text: String): LatLng? {
     val lat = parts[1].trim().toDoubleOrNull() ?: return null
     if (lng !in -180.0..180.0 || lat !in -90.0..90.0) return null
     return LatLng(lat, lng)
-}
-
-// Other DoKit providers use BD-09 internally. Convert only at the mock boundary.
-internal fun LatLng.toMockPoint(): LatLng {
-    val bd = CoordinateUtils.gcj02ToBd09(longitude, latitude)
-    return LatLng(bd[1], bd[0])
 }

@@ -6,8 +6,6 @@ import android.content.Context
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import androidx.multidex.MultiDex
-import com.baidu.mapapi.CoordType
-import com.baidu.mapapi.SDKInitializer
 import com.blankj.utilcode.util.FileUtils
 import com.blankj.utilcode.util.PathUtils
 import com.didichuxing.doraemondemo.dokit.DemoKit
@@ -36,9 +34,6 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        //百度地图初始化
-        SDKInitializer.initialize(this)
-        SDKInitializer.setCoordType(CoordType.BD09LL)
         //测试环境:a49842eeebeb1989b3f9565eb12c276b
         //线上环境:749a0600b5e48dd77cf8ee680be7b1b7
         //DoraemonKit.disableUpload()

@@ -1,6 +1,5 @@
 package com.didichuxing.doraemonkit.gps_mock.gpsmock
 
-import com.didichuxing.doraemonkit.util.CoordinateUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,11 +19,9 @@ class AMapGpsInputTest {
         }
     }
 
-    @Test fun retainsGcjCoordinatesAcrossInternalMockFormat() {
-        val point = requireNotNull(parseGcjPoint("120.12345,30.54321"))
-        val internal = point.toMockPoint()
-        val gcj = CoordinateUtils.bd09ToGcj02(internal.longitude, internal.latitude)
-        assertEquals(point.longitude, gcj[0], 0.00001)
-        assertEquals(point.latitude, gcj[1], 0.00001)
+    @Test fun acceptsBoundaryCoordinatesWithoutTransformingThem() {
+        val point = requireNotNull(parseGcjPoint("-180,90"))
+        assertEquals(-180.0, point.longitude, 0.0)
+        assertEquals(90.0, point.latitude, 0.0)
     }
 }

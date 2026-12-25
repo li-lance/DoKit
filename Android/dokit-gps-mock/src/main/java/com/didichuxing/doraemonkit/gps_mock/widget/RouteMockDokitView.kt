@@ -8,7 +8,7 @@ import android.widget.FrameLayout
 import com.didichuxing.doraemonkit.DoKit
 import com.didichuxing.doraemonkit.aop.DokitPluginConfig
 import com.didichuxing.doraemonkit.gps_mock.R
-import com.didichuxing.doraemonkit.gps_mock.gpsmock.gpsPage
+import com.didichuxing.doraemonkit.gps_mock.gpsmock.AMapGpsMockFragment
 import com.didichuxing.doraemonkit.kit.core.AbsDoKitView
 import com.didichuxing.doraemonkit.kit.core.DoKitViewLayoutParams
 import com.didichuxing.doraemonkit.util.ConvertUtils
@@ -35,7 +35,7 @@ class RouteMockDokitView : AbsDoKitView() {
             if (!DokitPluginConfig.SWITCH_GPS) {
                 ToastUtils.showShort(DoKitCommUtil.getString(com.didichuxing.doraemonkit.R.string.dk_plugin_gps_close_tip))
             }
-            DoKit.launchFullScreen(gpsPage(activity), activity, null, true)
+            DoKit.launchFullScreen(AMapGpsMockFragment::class.java, activity, null, true)
         }
     }
 

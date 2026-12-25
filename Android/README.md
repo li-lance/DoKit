@@ -4,7 +4,7 @@
 
 ## AGP 8 和匿名 Maven 接入
 
-本分支的 `3.7.14.12-kotlin-13` 同时包含旧版 Transform 入口和 AGP 8 的 ScopedArtifacts 入口。插件会根据宿主 AGP 自动选择。AGP 8 宿主使用 JDK 17，把插件放在应用模块的 `com.android.application` 之后。插件只处理可调试的非 Release 应用变体，包含它们依赖的 SDK。库模块无需重复应用。
+本分支的 `3.7.14.13-kotlin-13` 同时包含旧版 Transform 入口和 AGP 8 的 ScopedArtifacts 入口。插件会根据宿主 AGP 自动选择。AGP 8 宿主使用 JDK 17，把插件放在应用模块的 `com.android.application` 之后。插件只处理可调试的非 Release 应用变体，包含它们依赖的 SDK。库模块无需重复应用。
 
 在根项目的 `buildscript.repositories` 和应用的依赖仓库（如 `settings.gradle` 的 `dependencyResolutionManagement.repositories`）都添加以下配置。由原 GitHub Packages 地址迁移时，移除该地址和对应的凭据配置，保留 Google 和 Maven Central。
 
@@ -17,13 +17,13 @@ maven {
 
 ```groovy
 // 根项目 build.gradle 的 buildscript.dependencies
-classpath 'com.didichuxing.doraemonkit:dokitx-plugin:3.7.14.12-kotlin-13'
+classpath 'com.didichuxing.doraemonkit:dokitx-plugin:3.7.14.13-kotlin-13'
 
 // 应用模块 build.gradle
 apply plugin: 'com.didi.dokit'
 dependencies {
-    debugImplementation 'com.didichuxing.doraemonkit:dokitx:3.7.14.12-kotlin-13'
-    debugImplementation 'com.didichuxing.doraemonkit:dokitx-gps-mock:3.7.14.12-kotlin-13'
+    debugImplementation 'com.didichuxing.doraemonkit:dokitx:3.7.14.13-kotlin-13'
+    debugImplementation 'com.didichuxing.doraemonkit:dokitx-gps-mock:3.7.14.13-kotlin-13'
 }
 ```
 
@@ -35,9 +35,15 @@ dependencies {
 DoKit.Builder(this).disableUpload().build()
 ```
 
-### 从 .11 升级
+### 升级到 .13
 
-- 同步升级 `dokitx-plugin`、`dokitx` 和 `dokitx-gps-mock`。公开仓库同时提供 `3.7.14.11-kotlin-13` 和 `3.7.14.12-kotlin-13`，回退时也请保持三项版本一致。
+- 同步更新 `dokitx-plugin`、`dokitx` 和 `dokitx-gps-mock` 到 `3.7.14.13-kotlin-13`。公开仓库保留 `.11` 和 `.12`，回退也请保持三项版本一致。
+- 删除 `dokit { gps { baidu ... } }` 中的 `baidu` 配置，即使旧值是 `false` 也要移除。插件和 GPS 模块已移除百度地图插桩、旧页面、百度定位监听器、内嵌 JAR 和原生库。宿主若有独立使用的百度业务依赖，请由业务模块自行管理。
+- 位置输入、导航和轨迹回放统一使用 GCJ-02。旧版模拟开关与点位缓存不再沿用，首次升级后请重新选择测试点并开启模拟。直接调用 `GpsMockManager` 的代码也应传入 GCJ-02 坐标。
+- 点击“停止模拟”或取消勾选后，按钮立即恢复“规划驾车路线并模拟”。重新勾选轨迹模拟即可再启动，旧轨迹待处理的坐标不会覆盖新位置。
+
+### .12 起的构建和启动修复
+
 - 多模块应用可以重新开启 `thirdLibEnable`。AGP 8 下，本地 Android Library 统计对应变体的 `android-classes-jar` 大小，外部库统计原始 AAR 或 JAR 大小。本地库的数值不含资源或 JNI，也不代表最终 APK 增量。关闭统计不会关闭高德插桩。
 - 插件在变体创建后判断构建类型是否可调试，解决 AGP 8.11.1 在 `beforeVariants` 阶段读取 `debuggable` 抛出的 `PropertyAccessNotAllowedException`。
 - Android 10（API 29）及以上使用 [Activity 生命周期回调](https://developer.android.com/reference/android/app/Application.ActivityLifecycleCallbacks) 统计页面耗时，启动时跳过 `HandlerHooker`。旧系统保留原有计时钩子。两条启动路径都无需写入或加载动态 DEX，宿主无需降低 targetSdk 或修改文件权限。
@@ -85,20 +91,20 @@ dokit {
 
 在线功能沿用宿主的包名、签名和授权配置。请确认高德 Key 覆盖当前渠道的 Debug 包名及签名，并由宿主完成高德 SDK 的隐私授权流程。DoKit 不会代替用户同意。
 
-仅当清单配置了 `com.baidu.lbsapi.API_KEY` 且没有高德 Key 时才进入旧版百度页面。GPS 模块仍包含旧版百度 SDK。高德页面提供手动坐标、地图选点和驾车路线，不包含旧版百度页面的地址联想、漂移和丢点选项。旧版的百度鉴权报错不能用来判断高德插桩是否成功。
+**模拟器排查**　联调中曾在单核模拟器上遇到高德 SDK 线程池异常，改为四核后恢复。遇到相同现象可先用四核模拟器复测。当前没有足够证据确定具体 SDK 版本或触发条件。
 
 ## 验证范围与回归测试
 
-`.12` 在两组含本地 Android Library 的 Kotlin 1.9.24 宿主中验证。两组都使用 JDK 17、AndroidX 和 Jetifier。
+`.13` 在两组含本地 Android Library 的 Kotlin 1.9.24 宿主中验证。两组都使用 JDK 17、AndroidX 和 Jetifier。
 
 | AGP / Gradle | compileSdk / targetSdk | 高德依赖 | 检查内容 |
 | --- | --- | --- | --- |
 | 8.6.1 / 8.7 | 33 / 33 | 分包 | 开启统计组装 Debug，读取本地库及高德依赖，手动定位 |
 | 8.11.1 / 8.14.3 | 35 / 35 | 整合包 | 关闭统计组装 Debug，Android 16 模拟器两次冷启动，手动定位 |
 
-两个宿主均在 Android 16 模拟器上验证了非法输入拦截、通过高德代理读回手动坐标、停止模拟和合成轨迹回放。测试关闭了 DoKit 启动上报，未使用业务 Key。在线地图加载和真实驾车规划仍需在已授权的宿主验证。
+两个宿主均在四核 Android 16 模拟器上验证了非法输入拦截、通过高德代理读回手动坐标、停止轨迹后按钮复位、立即重启和合成轨迹回放。测试关闭了 DoKit 启动上报，未使用业务 Key。在线地图加载和真实驾车规划仍需在已授权的宿主验证。
 
-仓库另提供[独立 AGP 8 测试工程](dokit-plugin/src/test/agp8/build.gradle)，包含 `:local-library` 和 `galaxy` 渠道。它从 Maven 加载插件，编译 SDK 为 35，检查 Debug APK 构建、插入的代理调用、统计内容和 DEX 回归。进入 `Android/`，使用 JDK 17 和对应版本的 Gradle 运行。可添加 `-PdokitRepo=/absolute/path/to/maven` 指向本地仓库。
+仓库另提供[独立 AGP 8 测试工程](dokit-plugin/src/test/agp8/build.gradle)，包含 `:local-library` 和 `galaxy` 渠道。它从 Maven 加载插件，编译 SDK 为 35，检查 Debug APK 构建、插入的代理调用、统计内容、百度 SDK 残留和 DEX 回归。进入 `Android/`，使用 JDK 17 和对应版本的 Gradle 运行。可添加 `-PdokitRepo=/absolute/path/to/maven` 指向本地仓库。
 
 ```sh
 # Gradle 8.7
@@ -213,7 +219,7 @@ overide fun onCreate() {
 
 #### 3. 流量监控以及其他AOP功能（可选）
 AOP包括以下几个功能:
-1)百度、腾讯、高德地图的经纬度模拟
+1)腾讯、高德地图的经纬度模拟
 2)UrlConnection、Okhttp 抓包以及后续的接口hook功能
 3)App 启动耗时统计
 4)慢函数
