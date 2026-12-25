@@ -10,6 +10,8 @@ import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.children
+import com.amap.api.maps.AMapException
+import com.amap.api.maps.BaseMapView
 import com.amap.api.navi.AMapNavi
 import com.didichuxing.doraemonkit.DoKit
 import com.didichuxing.doraemonkit.R
@@ -17,6 +19,7 @@ import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager
 import com.didichuxing.doraemonkit.kit.core.AbsDoKitView
 import com.didichuxing.doraemonkit.kit.core.DoKitViewLayoutParams
 import com.didichuxing.doraemonkit.util.ConvertUtils
+import com.didichuxing.doraemonkit.util.CoordinateUtils
 import com.didichuxing.doraemonkit.util.LogHelper
 import kotlin.math.ceil
 
@@ -39,14 +42,16 @@ class AMapRealNavMockView : AbsDoKitView() {
     private var mAMapNavi: AMapNavi? = null
 
     override fun onCreate(context: Context?) {
-        mAMapNavi = AMapNavi.getInstance(activity.application)
+        try {
+            mAMapNavi = AMapNavi.getInstance(activity.application)
+        } catch (e: AMapException) {
+            LogHelper.e(TAG, "高德导航初始化失败 ${e.message}")
+        }
     }
 
     override fun onCreateView(context: Context?, rootView: FrameLayout?): View {
         return LayoutInflater.from(context).inflate(R.layout.dk_float_lbs_route, rootView, false)
     }
-
-    var index = 0
 
     lateinit var mSeekbar: SeekBar
     lateinit var mTvTip: TextView
@@ -74,23 +79,13 @@ class AMapRealNavMockView : AbsDoKitView() {
                         return
                     }
                     tvProgress.text = "当前导航进度: $progress%"
-                    mAMapNavi?.let { navi ->
-                        if (navi.naviPath.coordList.isEmpty()) {
-                            return
-                        }
-                        var index: Int =
-                            ceil(navi.naviPath.coordList.size * progress / 100.0).toInt()
-                        if (index > navi.naviPath.coordList.size - 1) {
-                            index = navi.naviPath.coordList.size - 1
-                        }
-                        val naviLatLng = navi.naviPath.coordList[index]
-                        //LogHelper.i("DoKit", "mock LatLng===>${naviLatLng}")
-                        GpsMockManager.getInstance()
-                            .mockLocationWithNotify(naviLatLng.latitude, naviLatLng.longitude)
-
-                    }
-
-
+                    val points = mAMapNavi?.naviPath?.coordList ?: return
+                    if (points.isEmpty()) return
+                    val index = ceil(points.lastIndex * progress / 100.0).toInt()
+                    val point = points[index]
+                    // 导航路径使用 GCJ-02，模拟位置管理器统一接收 BD-09。
+                    val bd09 = CoordinateUtils.gcj02ToBd09(point.longitude, point.latitude)
+                    GpsMockManager.getInstance().mockLocationWithNotify(bd09[1], bd09[0])
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {
@@ -120,40 +115,14 @@ class AMapRealNavMockView : AbsDoKitView() {
 
     override fun onResume() {
         super.onResume()
-        traversAMapView(activity.window.decorView as ViewGroup)
-        if (mapView == null) {
-            mSeekbar.visibility = View.GONE
-            mTvTip.visibility = View.VISIBLE
-            return
-        }
-
-        mAMapNavi?.let {
-            it.naviPath?.let { path ->
-                if (path.coordList.isEmpty()) {
-                    mSeekbar.visibility = View.GONE
-                    mTvTip.visibility = View.VISIBLE
-                } else {
-                    mSeekbar.visibility = View.VISIBLE
-                    mTvTip.visibility = View.GONE
-                }
-            }
-
-        }
-
+        val ready = !mAMapNavi?.naviPath?.coordList.isNullOrEmpty() &&
+            (activity.window.decorView as ViewGroup).hasAMapView()
+        mSeekbar.visibility = if (ready) View.VISIBLE else View.GONE
+        mTvTip.visibility = if (ready) View.GONE else View.VISIBLE
     }
 
-    private var mapView: com.amap.api.maps.BaseMapView? = null
-
-    private fun traversAMapView(viewGroup: ViewGroup) {
-        viewGroup.children.forEach {
-            when (it) {
-                is com.amap.api.maps.BaseMapView -> {
-                    mapView = it
-                    return
-                }
-                is ViewGroup -> traversAMapView(it)
-            }
-        }
+    private fun ViewGroup.hasAMapView(): Boolean = children.any {
+        it is BaseMapView || (it is ViewGroup && it.hasAMapView())
     }
 
 }

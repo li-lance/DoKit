@@ -3,7 +3,9 @@ package com.didichuxing.doraemondemo.amap
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import com.amap.api.maps.AMap
+import com.amap.api.maps.AMapException
 import com.amap.api.maps.MapView
 import com.amap.api.maps.model.LatLng
 import com.amap.api.maps.model.MyLocationStyle
@@ -148,21 +150,26 @@ class AMapRouterFragment : CommBaseFragment() {
         // 设置为true表示启动显示定位蓝点，false表示隐藏定位蓝点并不进行定位，默认是false。
         mAmap.isMyLocationEnabled = true
         //规划路径
-        mAMapNavi = AMapNavi.getInstance(activity?.application)
+        val application = activity?.application ?: return
+        try {
+            mAMapNavi = AMapNavi.getInstance(application)
+        } catch (e: AMapException) {
+            Toast.makeText(application, "高德导航初始化失败 ${e.message}", Toast.LENGTH_SHORT).show()
+            return
+        }
         val startList = mutableListOf<NaviLatLng>()
         startList.add(mStartPoint)
         val endList = mutableListOf<NaviLatLng>()
         endList.add(mEndPoint)
+        val listener = DefaultNaviListener(mAmap, mAMapNavi, application)
+        mDefaultNaviListener = listener
+        mAMapNavi.addAMapNaviListener(listener)
         mAMapNavi.calculateDriveRoute(
             startList,
             endList,
             null,
             PathPlanningStrategy.DRIVING_MULTIPLE_ROUTES_DEFAULT
         )
-        mAMapNavi.addAMapNaviListener(activity?.application?.let {
-            mDefaultNaviListener = DefaultNaviListener(mAmap, mAMapNavi, it)
-            mDefaultNaviListener
-        })
     }
 
     override fun onResume() {
@@ -177,7 +184,10 @@ class AMapRouterFragment : CommBaseFragment() {
 
     override fun onDestroy() {
         super.onDestroy()
-        mDefaultNaviListener?.onDestroy()
+        mDefaultNaviListener?.let {
+            mAMapNavi.removeAMapNaviListener(it)
+            it.onDestroy()
+        }
         mapView.onDestroy()
     }
 

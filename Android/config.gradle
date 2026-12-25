@@ -14,7 +14,7 @@ ext {
         use_local    : true,
 //        group_id     : 'io.github.didi.dokit',
         group_id     : 'com.didichuxing.doraemonkit',
-        version      : '3.7.14.9-kotlin-13'
+        version      : '3.7.14.10-kotlin-13'
     ]
 
     android = [compileSdkVersion             : 31,
@@ -132,11 +132,6 @@ ext {
                     "didi_http"                     : 'com.didichuxing.foundation:http:2.1.0.86',
                     "didi_rpc"                      : 'com.didichuxing.foundation:rpc:2.1.0.86',
                     "okgo"                          : "com.lzy.net:okgo:3.0.4",
-                    //高德地图定位
-                    "amap_location"                 : 'com.amap.api:location:6.1.0',
-                    //高德地图
-                    "amap_search"                   : 'com.amap.api:search:9.2.0',
-                    "amap_navi"                     : 'com.amap.api:navi-3dmap:8.1.0_3dmap8.1.0',
                     //腾讯地图定位
                     "tencent_location"              : 'com.tencent.map.geolocation:TencentLocationSdk-openplatform:7.2.5',
                     "tencent_map"                   : 'com.tencent.map:tencent-map-vector-sdk:4.4.0',
@@ -159,6 +154,21 @@ ext {
 //                    "epic"                          : 'com.github.tiann:epic:0.11.2',
 
     ]
+    // 整合包已包含定位、搜索和导航，不能与分包同时引入。
+    def amapSdks = [
+        combined: ['com.amap.api:navi-3dmap-location-search:11.2.100_3dmap11.2.100_loc11.2.100_sea9.8.1'],
+        split: [
+            'com.amap.api:location:6.2.0',
+            'com.amap.api:search:7.7.0',
+            'com.amap.api:navi-3dmap:7.7.1_3dmap7.7.0'
+        ]
+    ]
+    def amapSdk = project.findProperty('amapSdk') ?: 'combined'
+    if (!amapSdks.containsKey(amapSdk)) {
+        throw new GradleException("未知高德 SDK 配置 ${amapSdk}，请使用 -PamapSdk=combined 或 -PamapSdk=split")
+    }
+    amapDependencies = amapSdks[amapSdk]
+
     //定义全局方法
     needKotlinV14 = {
         String version = publish_config["version"]

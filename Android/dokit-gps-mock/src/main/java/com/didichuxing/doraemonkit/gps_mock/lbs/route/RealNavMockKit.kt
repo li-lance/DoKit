@@ -30,34 +30,13 @@ class RealNavMockKit : AbstractKit() {
             ToastUtils.showShort(DoKitCommUtil.getString(R.string.dk_plugin_gps_close_tip))
             return false
         }
-
-
-
-        return when {
-            //高德地图导航
-            hasThirdLib("com.amap.api", "navi-3dmap") -> {
-                DoKit.launchFloating(AMapRealNavMockView::class)
-                true
-            }
-//            //腾讯地图导航
-//            hasThirdLib("com.amap.api", "navi-3dmap") -> {
-//                SimpleDokitStarter.startFloating(AMapRealNavMockView::class.java)
-//            }
-//            //百度地图导航
-//            hasThirdLib("com.amap.api", "navi-3dmap") -> {
-//                SimpleDokitStarter.startFloating(AMapRealNavMockView::class.java)
-//            }
-//
-//            //滴滴地图导航
-//            hasThirdLib("com.amap.api", "navi-3dmap") -> {
-//                SimpleDokitStarter.startFloating(AMapRealNavMockView::class.java)
-//            }
-
-            else -> {
-                ToastUtils.showShort("未检测到导航模块")
-                false
-            }
+        if (!hasThirdLib("com.amap.api", "navi-3dmap") &&
+            !hasThirdLib("com.amap.api", "navi-3dmap-location-search")) {
+            ToastUtils.showShort("未检测到导航模块")
+            return false
         }
+        DoKit.launchFloating(AMapRealNavMockView::class)
+        return true
     }
 
     override fun onAppInit(context: Context?) {}

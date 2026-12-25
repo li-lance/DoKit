@@ -20,6 +20,8 @@ android {
 
     buildTypes {
         debug {
+            // 包含完整高德 SDK 的 androidTest APK 超过单个 DEX 的方法数限制。
+            multiDexEnabled true
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -80,9 +82,9 @@ dependencies {
 
     api files('libs/BaiduLBS_Android.jar')
 
-    //高德导航
-    compileOnly rootProject.ext.dependencies["amap_navi"]
-    compileOnly rootProject.ext.dependencies["amap_location"]
+    // 高德 SDK 由宿主提供，避免整合包和分包重复打包。
+    compileOnly rootProject.ext.amapDependencies
+    androidTestImplementation rootProject.ext.amapDependencies
     //腾讯地图定位
     compileOnly rootProject.ext.dependencies["tencent_location"]
 }

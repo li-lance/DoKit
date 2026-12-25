@@ -3,57 +3,37 @@ package com.didichuxing.doraemonkit.gps_mock.map;
 import android.location.LocationManager;
 
 import com.amap.api.location.AMapLocation;
-import com.amap.api.location.AMapLocationClient;
+import com.didichuxing.doraemonkit.config.GpsMockConfig;
 import com.didichuxing.doraemonkit.gps_mock.gpsmock.GpsMockManager;
-import com.didichuxing.doraemonkit.gps_mock.gpsmock.LocationBuilder;
 import com.didichuxing.doraemonkit.util.CoordinateUtils;
-import com.didichuxing.doraemonkit.util.LogHelper;
-import com.didichuxing.doraemonkit.util.ReflectUtils;
 
-import java.util.Arrays;
-
-/**
- * ================================================
- * 作    者：jint（金台）
- * 版    本：1.0
- * 创建日期：2019-12-15-16:18
- * 描    述：高德AMapLocationListenerProxy 通过ASM代码动态插入 高德不会跟随系统hook 腾讯和百度会跟随系统的hook
- * 修订历史：
- * ================================================
- */
+/** 统一处理 getLastKnownLocation 的返回值和定位监听回调。 */
 public class AMapLocationClientProxy {
-    private static final String TAG = "AMapLocationClientProxy";
 
-    public static AMapLocation getLastKnownLocation(AMapLocationClient client) {
-        try {
-            if (client == null) {
-                return null;
-            }
-
-            if (GpsMockManager.getInstance().isMocking()) {
-                AMapLocation mapLocation = LocationBuilder.toAMapLocation(new LocationBuilder().build());
-                double[] res = CoordinateUtils.bd09ToGcj02(GpsMockManager.getInstance().getLongitude(), GpsMockManager.getInstance().getLatitude());
-                LogHelper.d(TAG, "===amap===origin_loc==>" + mapLocation.toString()
-                    + "\n before_trans_loc==>" + GpsMockManager.getInstance().getLatitude() + "   lng==>" +GpsMockManager.getInstance().getLongitude()
-                    + "\n after_trans_loc==>" + Arrays.toString(res));
-                mapLocation.setLatitude(res[1]);
-                mapLocation.setLongitude(res[0]);
-                mapLocation.setProvider(LocationManager.GPS_PROVIDER);
-                //通过反射强制改变p的值 原因:看mapLocation.setErrorCode
-                ReflectUtils.reflect(mapLocation).field("p", 0);
-                mapLocation.setErrorInfo("success");
-                return mapLocation;
-            } else {
-                //AMapLocationClient sdk 源码
-                com.loc.d b = ReflectUtils.reflect(client).field("b").get();
-                if (b != null) {
-                    return b.e();
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+    public static AMapLocation mockLocation(AMapLocation original) {
+        GpsMockManager manager = GpsMockManager.getInstance();
+        if (!manager.isMocking()) {
+            return original;
         }
-        return null;
 
+        // 两版 SDK 都不允许用 setErrorCode(0) 清除已有错误。重新构造成功结果，
+        // 正常定位则复制一份以保留扩展信息，避免污染 SDK 的缓存。
+        AMapLocation location;
+        if (original == null || original.getErrorCode() != AMapLocation.LOCATION_SUCCESS) {
+            location = new AMapLocation(LocationManager.GPS_PROVIDER);
+            location.setLocationType(AMapLocation.LOCATION_TYPE_GPS);
+            location.setTime(System.currentTimeMillis());
+        } else {
+            location = original.clone();
+        }
+        double[] gcj02 = CoordinateUtils.bd09ToGcj02(manager.getLongitude(), manager.getLatitude());
+        location.setLongitude(gcj02[0]);
+        location.setLatitude(gcj02[1]);
+        location.setProvider(LocationManager.GPS_PROVIDER);
+        if (manager.isMockingRoute()) {
+            location.setSpeed(GpsMockConfig.getRouteMockSpeed());
+        }
+        location.setErrorInfo("success");
+        return location;
     }
 }

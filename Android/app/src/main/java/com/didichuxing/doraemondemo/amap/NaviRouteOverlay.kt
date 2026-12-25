@@ -4,14 +4,10 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import com.amap.api.maps.AMap
 import com.amap.api.maps.model.BitmapDescriptorFactory
-import com.amap.api.maps.model.LatLng
-import com.amap.api.maps.model.Polyline
-import com.amap.api.maps.model.PolylineOptions
 import com.amap.api.navi.model.AMapNaviPath
 import com.amap.api.navi.model.RouteOverlayOptions
 import com.amap.api.navi.view.RouteOverLay
 import com.blankj.utilcode.util.ConvertUtils
-import com.blankj.utilcode.util.ReflectUtils
 
 /**
  * 地图上的导航路径
@@ -20,16 +16,13 @@ import com.blankj.utilcode.util.ReflectUtils
  * @since 2017/12/27
  */
 class NaviRouteOverlay(
-    private val aMap: AMap,
+    aMap: AMap,
     aMapNaviPath: AMapNaviPath?,
-    val mContext: Context
+    mContext: Context
 ) : RouteOverLay(
     aMap, aMapNaviPath, mContext
 ) {
     var routeId = 0
-
-    //显示默认路线箭头
-    private var showDefaultLineArrow = false
 
     /**
      * 非选中状态，使用比较浅的颜色，需要重新调用addToMap生效
@@ -47,49 +40,6 @@ class NaviRouteOverlay(
         }
         options.setOnRouteCameShow(false)
         routeOverlayOptions = options
-    }
-
-    /**
-     * 设置是否显示默认路线（非路况）上的箭头,在调用addToMap之前调用
-     */
-    fun setShowDefaultLineArrow(visible: Boolean) {
-        showDefaultLineArrow = visible
-    }
-
-    /**
-     * 复写父类方法
-     */
-    override fun addToMap() {
-        super.addToMap()
-        //支持默认路线时显示箭头
-        if (showDefaultLineArrow) {
-            //显示箭头
-            addDefaultArrowLine()
-        }
-    }
-
-    /**
-     * 默认路线加入箭头
-     */
-    private fun addDefaultArrowLine() {
-        //通过反射的方式向父类加入箭头路线
-        val path = ReflectUtils.reflect(this).field("mPathPoints").get<List<Any>>()
-        val lines = ReflectUtils.reflect(this).field("mCustomPolyLines").get<List<Any>>()
-        if (path != null && path is List<*> && lines != null && lines is List<*>) {
-            val mLatLngsOfPath = path as List<LatLng>
-            val mCustomPolylines = lines as MutableList<Polyline>
-            if (mLatLngsOfPath.isNotEmpty()) {
-                val arrowOnRoute = BitmapDescriptorFactory.fromBitmap(
-                    routeOverlayOptions.arrowOnTrafficRoute
-                )
-                val mDefaultArrowline = this.aMap.addPolyline(
-                    PolylineOptions().addAll(mLatLngsOfPath).setCustomTexture(arrowOnRoute).width(
-                        width / 1.5f
-                    )
-                )
-                mCustomPolylines.add(mDefaultArrowline)
-            }
-        }
     }
 
     private fun customShadowRouteTexture(): RouteOverlayOptions {

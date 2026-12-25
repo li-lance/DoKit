@@ -23,6 +23,17 @@ public class AMapNaviListenerProxy extends AMapNaviListenerProxyNoOp {
     public AMapNaviListener aMapNaviListener;
     private AMapNaviListenerProxyDelegate delegate;
 
+    public static AMapNaviListener register(AMapNaviListener listener) {
+        if (listener == null || listener instanceof AMapNaviListenerProxy) return listener;
+        return new AMapNaviListenerProxy(listener);
+    }
+
+    public static AMapNaviListener unregister(AMapNaviListener listener) {
+        if (listener == null) return null;
+        AMapNaviListener proxy = GpsMockProxyManager.INSTANCE.removeAMapNaviListener(listener);
+        return proxy != null ? proxy : listener;
+    }
+
     public AMapNaviListenerProxy(@NonNull AMapNaviListener naviListener) {
         super(naviListener);
         this.aMapNaviListener = naviListener;

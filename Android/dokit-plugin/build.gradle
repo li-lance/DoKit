@@ -29,6 +29,9 @@ dependencies {
     /* 👇👇👇👇 引用这两个模块 👇👇👇👇 */
     api "com.didiglobal.booster:booster-api:${rootProject.ext.android["booster_version"]}"
     api "com.didiglobal.booster:booster-transform-asm:${rootProject.ext.android["booster_version"]}"
+
+    testImplementation 'junit:junit:4.13.2'
+    testRuntimeOnly rootProject.ext.amapDependencies
 }
 
 /**

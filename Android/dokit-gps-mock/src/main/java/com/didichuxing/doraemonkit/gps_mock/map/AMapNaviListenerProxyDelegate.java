@@ -38,12 +38,13 @@ public class AMapNaviListenerProxyDelegate {
     }
 
     public void onLocationChange(AMapNaviLocation aMapNaviLocation) {
+        if (aMapNaviLocation == null) return;
         if (GpsMockManager.getInstance().isMocking()) {
             double[] res = CoordinateUtils.bd09ToGcj02(GpsMockManager.getInstance().getLongitude(), GpsMockManager.getInstance().getLatitude());
             aMapNaviLocation.setCoord(new NaviLatLng(res[1], res[0]));
             aMapNaviLocation.setSpeed(GpsMockConfig.getRouteMockSpeed());
         }
-        LogHelper.d(TAG, "===amap===onLocationChange" + aMapNaviLocation.getCoord().toString());
+        LogHelper.d(TAG, "===amap===onLocationChange" + aMapNaviLocation.getCoord());
     }
 
 

@@ -176,6 +176,40 @@ DOKIT_METHOD_STRATEGY=0
 
 
 
+##### 高德定位与导航模拟
+
+宿主工程只选一组高德依赖。整合包已包含定位、搜索、地图和导航，与分包共用会产生重复类。两组共用同一套 DoKit 产物，升级时请同时更新 `dokitx-plugin` 和调试依赖 `dokitx-gps-mock`。GPS 模块只在编译时引用高德 SDK，实际版本由宿主提供。
+
+| 本仓库的构建参数 | 高德依赖 |
+| --- | --- |
+| `-PamapSdk=combined`（默认） | `com.amap.api:navi-3dmap-location-search:11.2.100_3dmap11.2.100_loc11.2.100_sea9.8.1` |
+| `-PamapSdk=split` | `com.amap.api:location:6.2.0`、`com.amap.api:search:7.7.0`、`com.amap.api:navi-3dmap:7.7.1_3dmap7.7.0` |
+
+宿主无需设置 `amapSdk`。保持 `DOKIT_PLUGIN_SWITCH=true` 和 `DOKIT_THIRD_LIB_SWITCH=true`，让插件识别 GPS 模块。高德开关默认开启，可在应用模块显式配置。
+
+```groovy
+dokit {
+    gpsEnable true
+    gps { amap true }
+}
+```
+
+插件处理定位回调、最后一次定位和导航监听。搜索接口由宿主的高德 SDK 提供，不做插桩。
+
+在 `Android/` 下可用两组真实 SDK 分别验证插桩和 GPS 模块编译。
+
+```sh
+./gradlew :dokit-plugin:test :dokit-gps-mock:assembleDebug -PamapSdk=combined
+./gradlew :dokit-plugin:test :dokit-gps-mock:assembleDebug -PamapSdk=split
+```
+
+连接 Android 设备后可运行定位和导航回调测试，将 `combined` 替换为 `split` 即可验证分包。
+
+```sh
+./gradlew :dokit-gps-mock:connectedDebugAndroidTest -PamapSdk=combined \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.didichuxing.doraemonkit.gps_mock.map.AMapCompatibilityTest
+```
+
 #### 4. 自定义功能组件（可选）
 
 自定义组件需要实现 IKit 接口，该接口对应哆啦A梦功能面板中的组件。

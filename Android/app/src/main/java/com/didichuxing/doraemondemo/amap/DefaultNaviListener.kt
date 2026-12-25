@@ -149,7 +149,7 @@ class DefaultNaviListener(val mAMap: AMap, val mAMapNavi: AMapNavi, val context:
 //        LogHelper.i(TAG, "mAMapNavi.naviPath.coordList===>${mAMapNavi.naviPath.coordList.size}")
 //        RouterManager.mCoordList = mAMapNavi.naviPath.coordList
         val naviRouteOverlay = NaviRouteOverlay(mAMap, mAMapNavi.naviPath, context)
-        naviRouteOverlay.setShowDefaultLineArrow(true)
+        naviRouteOverlay.setArrowOnRoute(true)
         naviRouteOverlay.addToMap()
 //        naviRouteOverlay.removeFromMap()
         mAMapNavi.setEmulatorNaviSpeed(10)

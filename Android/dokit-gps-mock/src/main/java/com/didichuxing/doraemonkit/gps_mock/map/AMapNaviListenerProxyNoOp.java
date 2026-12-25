@@ -285,10 +285,17 @@ public class AMapNaviListenerProxyNoOp implements MyNaviListener {
         }
     }
 
-    @Override
+    // 7.7.1 的 MyNaviListener 没有这个扩展回调，不能直接引用新版接口方法。
     public void onUpdateGpsSignalStrength(int i) {
         if (naviListener instanceof MyNaviListener) {
-            ((MyNaviListener) naviListener).onUpdateGpsSignalStrength(i);
+            try {
+                MyNaviListener.class.getMethod("onUpdateGpsSignalStrength", int.class)
+                        .invoke(naviListener, i);
+            } catch (NoSuchMethodException ignored) {
+                // 旧版 SDK
+            } catch (IllegalAccessException | java.lang.reflect.InvocationTargetException e) {
+                throw new IllegalStateException(e);
+            }
         }
     }
 }
