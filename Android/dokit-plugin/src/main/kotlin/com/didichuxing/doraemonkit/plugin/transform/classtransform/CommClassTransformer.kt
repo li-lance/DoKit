@@ -3,12 +3,9 @@ package com.didichuxing.doraemonkit.plugin.transform.classtransform
 import com.didichuxing.doraemonkit.plugin.DoKitExtUtil
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
 import com.didichuxing.doraemonkit.plugin.extension.SlowMethodExtension
-import com.didichuxing.doraemonkit.plugin.formatSuperName
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
 import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.*
 
@@ -25,21 +22,27 @@ class CommClassTransformer : AbsClassTransformer() {
 
     override fun transform(context: TransformContext, klass: ClassNode): ClassNode {
 
-        val className = klass.className
-        val superName = klass.formatSuperName
-
-        //hook Androidx的ComponentActivity
-        if (className != "com.didichuxing.doraemonkit.aop.mc.DoKitProxyActivity" && superName == "android.app.Activity") {
-            createComponentActivitySuperActivityImpl(klass)
-        }
-
+        instrumentActivity(klass)
         return super.transform(context, klass)
+    }
+
+    fun instrumentActivity(klass: ClassNode) {
+        if (klass.name == "com/didichuxing/doraemonkit/aop/mc/DoKitProxyActivity" ||
+            klass.superName != "android/app/Activity") return
+
+        // A direct super() must still target the immediate parent after rewriting.
+        klass.superName = "com/didichuxing/doraemonkit/aop/mc/DoKitProxyActivity"
+        klass.methods.filter { it.name == "<init>" }.forEach { method ->
+            method.instructions.toArray().filterIsInstance<MethodInsnNode>().firstOrNull {
+                it.opcode == Opcodes.INVOKESPECIAL && it.owner == "android/app/Activity" && it.name == "<init>"
+            }?.owner = klass.superName
+        }
     }
 
     /**
      * 类处理转化实现
      */
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
         val className = klass.className
 
         //查找DoraemonKitReal&pluginConfig方法并插入指定字节码
@@ -48,7 +51,7 @@ class CommClassTransformer : AbsClassTransformer() {
             klass.methods?.find {
                 it.name == "pluginConfig"
             }.let { methodNode ->
-                "${context.projectDir.lastPath()}->insert map to the DoKitReal pluginConfig succeed".println()
+                "${variant}->insert map to the DoKitReal pluginConfig succeed".println()
                 methodNode?.instructions?.insert(createPluginConfigInsnList(dokit.gpsEnable, dokit.networkEnable, dokit.bigImageEnable))
             }
         }
@@ -224,15 +227,4 @@ class CommClassTransformer : AbsClassTransformer() {
             this
         }
     }
-
-    /**
-     * 重置ComponentActivity的父类
-     */
-    private fun createComponentActivitySuperActivityImpl(klass: ClassNode) {
-        /**
-         * 修改继承的父类
-         */
-        klass.superName = "com/didichuxing/doraemonkit/aop/mc/DoKitProxyActivity"
-    }
-
 }

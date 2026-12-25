@@ -2,11 +2,8 @@ package com.didichuxing.doraemonkit.plugin.transform.classtransform
 
 import com.didichuxing.doraemonkit.plugin.DoKitExtUtil
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.*
 
@@ -24,7 +21,7 @@ import org.objectweb.asm.tree.*
 
 class ThirdLibsClassTransformer : AbsClassTransformer() {
 
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
         val className = klass.className
 
         if (dokit.thirdLibEnable) {
@@ -34,7 +31,7 @@ class ThirdLibsClassTransformer : AbsClassTransformer() {
                 klass.methods?.find {
                     it.name == "initThirdLibraryInfo"
                 }.let { methodNode ->
-                    "${context.projectDir.lastPath()}->insert map to the DoKitReal initThirdLibraryInfo succeed".println()
+                    "${variant}->insert map to the DoKitReal initThirdLibraryInfo succeed".println()
                     methodNode?.instructions?.insert(createThirdLibInfoInsnList())
                 }
             }
@@ -65,7 +62,7 @@ class ThirdLibsClassTransformer : AbsClassTransformer() {
                         "java/util/Map",
                         "put",
                         "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-                        false
+                        true
                     )
                 )
                 add(InsnNode(Opcodes.POP))

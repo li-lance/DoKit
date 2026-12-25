@@ -5,10 +5,8 @@ import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
 import com.didichuxing.doraemonkit.plugin.extension.SlowMethodExtension
 import com.didichuxing.doraemonkit.plugin.stack_method.MethodStackNode
 import com.didichuxing.doraemonkit.plugin.stack_method.MethodStackNodeUtil
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.asIterable
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.*
 
@@ -27,7 +25,7 @@ import org.objectweb.asm.tree.*
 class MSDClassTransformer(private val level: Int = 1) : AbsClassTransformer() {
 
     private val thresholdTime = DoKitExtUtil.slowMethodExt.stackMethod.thresholdTime
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
 
         if (!DoKitExtUtil.dokitSlowMethodSwitchOpen()) {
             return klass
@@ -58,7 +56,7 @@ class MSDClassTransformer(private val level: Int = 1) : AbsClassTransformer() {
         }.forEach { methodNode ->
             val key = "${klass.className}&${methodNode.name}&${methodNode.desc}"
             if (methodStackKeys.contains(key)) {
-                "${context.projectDir.lastPath()}->level-->$level   mathched key===>$key".println()
+                "${variant}->level-->$level   mathched key===>$key".println()
                 operateMethodInsn(klass, methodNode)
             }
 

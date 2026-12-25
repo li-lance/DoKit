@@ -18,7 +18,7 @@ open class BigImageExtension(
     var fresco: Boolean = true,
     var imageLoader: Boolean = true,
     var coil: Boolean = true
-) {
+) : java.io.Serializable {
 
 
     fun glide(boolean: Boolean) {

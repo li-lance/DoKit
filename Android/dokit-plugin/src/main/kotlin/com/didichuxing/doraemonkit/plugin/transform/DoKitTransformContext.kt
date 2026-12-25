@@ -1,7 +1,6 @@
 package com.didichuxing.doraemonkit.plugin.transform
 
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
-import org.gradle.api.Project
 
 
 /**
@@ -16,8 +15,6 @@ import org.gradle.api.Project
  */
 
 interface DoKitTransformContext {
-
-    fun project(): Project
 
     fun dokitExtension(): DoKitExtension
 }

@@ -2,11 +2,8 @@ package com.didichuxing.doraemonkit.plugin.transform.classtransform
 
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
 import com.didichuxing.doraemonkit.plugin.getMethodExitInsnNodes
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.InsnList
@@ -25,7 +22,7 @@ import org.objectweb.asm.tree.VarInsnNode
 class BigImgClassTransformer : AbsClassTransformer() {
 
 
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
         if (!dokit.bigImageEnable) {
             return klass
         }
@@ -38,7 +35,7 @@ class BigImgClassTransformer : AbsClassTransformer() {
             }.let { methodNode ->
                 //函数结束的地方插入
                 methodNode?.instructions?.getMethodExitInsnNodes()?.forEach {
-                    "${context.projectDir.lastPath()}->hook glide  succeed: ${className}_${methodNode.name}_${methodNode.desc}".println()
+                    "${variant}->hook glide  succeed: ${className}_${methodNode.name}_${methodNode.desc}".println()
                     methodNode.instructions?.insertBefore(it, createGlideInsnList())
                 }
             }
@@ -51,7 +48,7 @@ class BigImgClassTransformer : AbsClassTransformer() {
             }.let { methodNode ->
                 //函数结束的地方插入
                 methodNode?.instructions?.getMethodExitInsnNodes()?.forEach {
-                    "${context.projectDir.lastPath()}->hook picasso  succeed: ${className}_${methodNode.name}_${methodNode.desc}".println()
+                    "${variant}->hook picasso  succeed: ${className}_${methodNode.name}_${methodNode.desc}".println()
                     methodNode.instructions?.insertBefore(it, createPicassoInsnList())
                 }
             }
@@ -62,7 +59,7 @@ class BigImgClassTransformer : AbsClassTransformer() {
             klass.methods.find { methodNode ->
                 methodNode.name == "<init>" && methodNode.desc != null
             }.let { methodNode ->
-                "${context.projectDir.lastPath()}->hook Fresco succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
+                "${variant}->hook Fresco succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
                 //函数开始的地方插入
                 methodNode?.instructions?.insert(createFrescoInsnList())
             }
@@ -73,7 +70,7 @@ class BigImgClassTransformer : AbsClassTransformer() {
             klass.methods.find { methodNode ->
                 methodNode.name == "<init>" && methodNode.desc != null
             }.let { methodNode ->
-                "${context.projectDir.lastPath()}->hook ImageLoader  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
+                "${variant}->hook ImageLoader  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
                 methodNode?.instructions?.insert(createImageLoaderInsnList())
             }
         }
@@ -86,7 +83,7 @@ class BigImgClassTransformer : AbsClassTransformer() {
             }.let { methodNode ->
                 //函数结束的地方插入
                 methodNode?.instructions?.getMethodExitInsnNodes()?.forEach {
-                    "${context.projectDir.lastPath()}->hook Coil  succeed: ${className}_${methodNode.name}_${methodNode.desc}".println()
+                    "${variant}->hook Coil  succeed: ${className}_${methodNode.name}_${methodNode.desc}".println()
                     methodNode.instructions?.insertBefore(it, createCoilInsnList())
                 }
             }

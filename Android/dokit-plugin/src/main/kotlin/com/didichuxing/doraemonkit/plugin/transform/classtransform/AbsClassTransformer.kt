@@ -7,7 +7,6 @@ import com.didichuxing.doraemonkit.plugin.transform.DoKitTransformContext
 import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.ClassTransformer
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.tree.ClassNode
 
 /**
@@ -48,12 +47,18 @@ open class AbsClassTransformer : ClassTransformer {
         }
 
         if (context is DoKitTransformContext) {
-            val project = context.project()
-            val dokit = context.dokitExtension()
-            transform(project, dokit, context, klass)
+            transform(context.dokitExtension(), context.name, klass)
         }
         return klass
     }
 
-    open fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode = klass
+    open fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode = klass
 }
+
+/** Both Gradle pipelines must apply the same visitors in the same order. */
+internal fun commonVisitors(common: CommClassTransformer = CommClassTransformer()) = listOf(
+    common, ThirdLibsClassTransformer(),
+    Okhttp3ClassTransformer(), UrlConnectionTransformer(), WebViewClassTransformer(),
+    GPSClassTransformer(), GPSAMapClassTransformer(), GPSBDClassTransformer(), GPSTencentClassTransformer(),
+    BigImgClassTransformer(), GSMClassTransformer(), EnterMSClassTransformer()
+)

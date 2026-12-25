@@ -24,7 +24,7 @@ open class SlowMethodExtension(
     var stackMethod: StackMethodExt = StackMethodExt(),
     //普通模式
     var normalMethod: NormalMethodExt = NormalMethodExt()
-) {
+) : java.io.Serializable {
 
 
     /**
@@ -53,7 +53,7 @@ open class SlowMethodExtension(
         var enterMethods: MutableSet<String> = mutableSetOf(),
         //插桩黑名单
         var methodBlacklist: MutableSet<String> = mutableSetOf()
-    ) {
+    ) : java.io.Serializable {
 
         /**
          * 默认值为5ms
@@ -85,7 +85,7 @@ open class SlowMethodExtension(
         var packageNames: MutableSet<String> = mutableSetOf(),
         //插桩黑名单
         var methodBlacklist: MutableSet<String> = mutableSetOf()
-    ) {
+    ) : java.io.Serializable {
         /**
          * 默认值为500ms
          */

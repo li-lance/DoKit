@@ -176,6 +176,42 @@ DOKIT_METHOD_STRATEGY=0
 
 
 
+##### AGP 8 和匿名 Maven 接入
+
+本分支的 `3.7.14.11-kotlin-13` 同时包含旧版 Transform 入口和 AGP 8 的 ScopedArtifacts 入口。插件会根据宿主 AGP 自动选择。AGP 8 宿主使用 JDK 17，把插件放在应用模块的 `com.android.application` 之后。插件只处理可调试的非 Release 应用变体，包含它们依赖的 SDK。库模块无需重复应用。
+
+在根项目的 `buildscript.repositories` 和应用的依赖仓库（如 `settings.gradle` 的 `dependencyResolutionManagement.repositories`）都添加以下配置。由原 GitHub Packages 地址迁移时，移除该地址和对应的凭据配置，保留 Google 和 Maven Central。
+
+```groovy
+maven {
+    url = uri("https://raw.githubusercontent.com/li-lance/DoKit/maven/")
+    content { includeGroup "com.didichuxing.doraemonkit" }
+}
+```
+
+```groovy
+// 根项目 build.gradle 的 buildscript.dependencies
+classpath 'com.didichuxing.doraemonkit:dokitx-plugin:3.7.14.11-kotlin-13'
+
+// 应用模块 build.gradle
+apply plugin: 'com.didi.dokit'
+dependencies {
+    debugImplementation 'com.didichuxing.doraemonkit:dokitx:3.7.14.11-kotlin-13'
+    debugImplementation 'com.didichuxing.doraemonkit:dokitx-gps-mock:3.7.14.11-kotlin-13'
+}
+```
+
+如果宿主缺少 Volley 或 Android-SpinKit 的旧版本，可参考[独立宿主测试](dokit-plugin/src/test/agp8/build.gradle)中仅为这两个依赖组配置的镜像。
+
+在 `Android/` 下使用 JDK 17、Gradle 8.10.2 和 Android SDK 35 验证 AGP 8.8.2 宿主。以下命令加载 Maven 中的插件，打包 Debug APK 并检查实际插入的代理调用。可传 `-PdokitRepo=/absolute/path/to/maven` 测试本地仓库。原工程的 Gradle Wrapper 用于构建插件本身。
+
+```sh
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PamapSdk=combined
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PamapSdk=split
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PnoAmap
+gradle -p dokit-plugin/src/test/agp8 verifyDoKit -PnoGps
+```
+
 ##### 高德定位与导航模拟
 
 宿主工程只选一组高德依赖。整合包已包含定位、搜索、地图和导航，与分包共用会产生重复类。两组共用同一套 DoKit 产物，升级时请同时更新 `dokitx-plugin` 和调试依赖 `dokitx-gps-mock`。GPS 模块只在编译时引用高德 SDK，实际版本由宿主提供。
@@ -185,7 +221,7 @@ DOKIT_METHOD_STRATEGY=0
 | `-PamapSdk=combined`（默认） | `com.amap.api:navi-3dmap-location-search:11.2.100_3dmap11.2.100_loc11.2.100_sea9.8.1` |
 | `-PamapSdk=split` | `com.amap.api:location:6.2.0`、`com.amap.api:search:7.7.0`、`com.amap.api:navi-3dmap:7.7.1_3dmap7.7.0` |
 
-宿主无需设置 `amapSdk`。保持 `DOKIT_PLUGIN_SWITCH=true` 和 `DOKIT_THIRD_LIB_SWITCH=true`，让插件识别 GPS 模块。高德开关默认开启，可在应用模块显式配置。
+宿主无需设置 `amapSdk`。保持 `DOKIT_PLUGIN_SWITCH=true`。AGP 8 通过应用变体中的实际类识别 GPS 模块，旧版入口还需 `DOKIT_THIRD_LIB_SWITCH=true`。高德开关默认开启，可在应用模块显式配置。
 
 ```groovy
 dokit {

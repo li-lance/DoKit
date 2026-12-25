@@ -2,12 +2,9 @@ package com.didichuxing.doraemonkit.plugin.transform.classtransform
 
 import com.didichuxing.doraemonkit.plugin.DoKitExtUtil
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
 import com.didiglobal.booster.kotlinx.asIterable
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodInsnNode
@@ -26,7 +23,7 @@ import org.objectweb.asm.tree.MethodInsnNode
 
 class GPSClassTransformer : AbsClassTransformer() {
 
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
         val className = klass.className
 
         //gps字节码操作
@@ -40,7 +37,7 @@ class GPSClassTransformer : AbsClassTransformer() {
                             it.name == "getGpsStatus" &&
                             it.desc == "(Landroid/location/GpsStatus;)Landroid/location/GpsStatus;"
                     }?.forEach {
-                        "${context.projectDir.lastPath()}->hook LocationManager#getGpsStatus method  succeed in : ${className}_${method.name}_${method.desc}".println()
+                        "${variant}->hook LocationManager#getGpsStatus method  succeed in : ${className}_${method.name}_${method.desc}".println()
                         method.instructions.insert(
                             it,
                             MethodInsnNode(

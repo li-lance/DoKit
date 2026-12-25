@@ -19,7 +19,7 @@ open class GpsExtension(
     var tencent: Boolean = true,
     var amap: Boolean = true,
     var didi: Boolean = true
-) {
+) : java.io.Serializable {
 
 
     fun local(boolean: Boolean) {

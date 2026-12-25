@@ -3,12 +3,9 @@ package com.didichuxing.doraemonkit.plugin.transform.classtransform
 import com.didichuxing.doraemonkit.plugin.DoKitExtUtil
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
 import com.didichuxing.doraemonkit.plugin.formatSuperName
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
 import com.didiglobal.booster.kotlinx.asIterable
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.*
 
@@ -26,7 +23,7 @@ import org.objectweb.asm.tree.*
 
 class WebViewClassTransformer : AbsClassTransformer() {
 
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
 
         val className = klass.className
         val superName = klass.formatSuperName
@@ -47,7 +44,7 @@ class WebViewClassTransformer : AbsClassTransformer() {
                                 && (it.desc == "(Ljava/lang/String;)V" || it.desc == "(Ljava/lang/String;Ljava/util/Map;)V")
                                 && isWebViewOwnerNameMatched(it.owner)
                         }?.forEach {
-                            "${context.projectDir.lastPath()}->hook WebView#loadurl method  succeed in :  ${className}_${method.name}_${method.desc} | ${it.owner}".println()
+                            "${variant}->hook WebView#loadurl method  succeed in :  ${className}_${method.name}_${method.desc} | ${it.owner}".println()
                             if (it.desc == "(Ljava/lang/String;)V") {
                                 method.instructions.insertBefore(it, createWebViewInsnList())
                             } else {

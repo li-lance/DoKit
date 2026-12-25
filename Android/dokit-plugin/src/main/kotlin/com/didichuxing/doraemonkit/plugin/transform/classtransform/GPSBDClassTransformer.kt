@@ -2,11 +2,8 @@ package com.didichuxing.doraemonkit.plugin.transform.classtransform
 
 import com.didichuxing.doraemonkit.plugin.DoKitExtUtil
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.*
 
@@ -24,7 +21,7 @@ import org.objectweb.asm.tree.*
 
 class GPSBDClassTransformer : AbsClassTransformer() {
 
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
         val className = klass.className
 
         if (dokit.gpsEnable && dokit.gps.baidu && DoKitExtUtil.DOKIT_GPS_MOCK_INCLUDE) {
@@ -35,7 +32,7 @@ class GPSBDClassTransformer : AbsClassTransformer() {
                     it.name == "registerLocationListener"
                         && (it.desc == "(Lcom/baidu/location/BDLocationListener;)V" || it.desc == "(Lcom/baidu/location/BDAbstractLocationListener;)V")
                 }?.forEach { methodNode ->
-                    "${context.projectDir.lastPath()}->hook baidu map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
+                    "${variant}->hook baidu map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
                     if (methodNode.desc == "(Lcom/baidu/location/BDLocationListener;)V") {
                         methodNode?.instructions?.insert(createBDLocationListenerInsnList())
                     } else if (methodNode.desc == "(Lcom/baidu/location/BDAbstractLocationListener;)V") {
@@ -46,7 +43,7 @@ class GPSBDClassTransformer : AbsClassTransformer() {
                 klass.methods?.find {
                     it.name == "unRegisterLocationListener" && it.desc == "(Lcom/baidu/location/BDLocationListener;)V"
                 }.let { methodNode ->
-                    "${context.projectDir.lastPath()}->hook baidu map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
+                    "${variant}->hook baidu map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
                     methodNode?.instructions?.insert(
                         createBDLocationUnRegisterInsnList()
                     )
@@ -55,7 +52,7 @@ class GPSBDClassTransformer : AbsClassTransformer() {
                 klass.methods?.find {
                     it.name == "unRegisterLocationListener" && it.desc == "(Lcom/baidu/location/BDAbstractLocationListener;)V"
                 }.let { methodNode ->
-                    "${context.projectDir.lastPath()}->hook baidu map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
+                    "${variant}->hook baidu map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
                     methodNode?.instructions?.insert(
                         createBDAbsLocationUnRegisterInsnList()
                     )

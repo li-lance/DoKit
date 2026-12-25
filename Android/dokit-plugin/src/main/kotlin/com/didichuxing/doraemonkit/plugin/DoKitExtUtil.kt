@@ -145,9 +145,6 @@ object DoKitExtUtil {
 
 
     fun setApplications(applications: MutableSet<String>) {
-        if (applications.isEmpty()) {
-            return
-        }
         this.applications.clear()
         for (application in applications) {
             this.applications.add(application)

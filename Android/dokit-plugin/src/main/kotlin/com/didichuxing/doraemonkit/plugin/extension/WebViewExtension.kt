@@ -16,7 +16,7 @@ open class WebViewExtension(
     var network: Boolean = true,
     var dokitWeb: Boolean = false,
     var vConsole: Boolean = false
-) {
+) : java.io.Serializable {
 
     fun network(boolean: Boolean) {
         network = boolean

@@ -28,8 +28,14 @@ open class DoKitExtension(
 
     var slowMethodEnable: Boolean = true,
     var slowMethod: SlowMethodExtension = SlowMethodExtension()
-) {
+) : java.io.Serializable {
 
+
+    // Gradle decorates the DSL object with a Project reference. Pass only its values to tasks.
+    fun snapshot() = DoKitExtension(
+        pluginEnable, logEnable, thirdLibEnable, gpsEnable, gps, networkEnable, network,
+        bigImageEnable, bigImage, webViewEnable, webView, slowMethodEnable, slowMethod
+    )
 
     /**
      * gps 支持 DSL 语法

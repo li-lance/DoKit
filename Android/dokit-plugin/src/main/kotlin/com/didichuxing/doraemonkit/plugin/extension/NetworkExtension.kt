@@ -18,7 +18,7 @@ open class NetworkExtension(
     var didiHttp: Boolean = true,
     var didiSocket: Boolean = true,
     var didiDjSocket: Boolean = true
-) {
+) : java.io.Serializable {
 
 
     fun okHttp(boolean: Boolean) {

@@ -235,10 +235,6 @@ internal  class DoKitTransformInvocation(
         }
     }
 
-    override fun project(): Project {
-        return project
-    }
-
     override fun dokitExtension(): DoKitExtension {
         return project.extensions.getByType(DoKitExtension::class.java)
     }

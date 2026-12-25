@@ -1,0 +1,83 @@
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.MethodInsnNode
+import java.util.zip.ZipFile
+
+// Independent consumer: always load the published plugin, never the root buildSrc copy.
+buildscript {
+    apply from: file('../../../../config.gradle')
+    project.ext.dokitMaven = project.findProperty('dokitRepo') ?:
+        'https://raw.githubusercontent.com/li-lance/DoKit/maven/'
+    repositories {
+        maven { url = uri(project.ext.dokitMaven); content { includeGroup 'com.didichuxing.doraemonkit' } }
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:${project.findProperty('testAgp') ?: '8.8.2'}"
+        classpath "com.didichuxing.doraemonkit:dokitx-plugin:${project.ext.publish_config.version}"
+    }
+}
+
+apply plugin: 'com.android.application'
+apply plugin: 'com.didi.dokit'
+
+repositories {
+    maven { url = uri(project.ext.dokitMaven); content { includeGroup 'com.didichuxing.doraemonkit' } }
+    google()
+    mavenCentral()
+    maven {
+        url = uri('https://maven.aliyun.com/repository/jcenter')
+        content { includeGroup 'com.android.volley'; includeGroup 'com.github.ybq' }
+    }
+}
+
+android {
+    namespace = 'sample.dokit.agpeight'
+    compileSdk = 35
+    defaultConfig { minSdk 23; targetSdk 35 }
+}
+
+def includeGps = !project.hasProperty('noGps')
+def enableAmap = !project.hasProperty('noAmap')
+dokit {
+    gpsEnable true
+    gps { amap enableAmap }
+}
+
+dependencies {
+    debugImplementation "com.didichuxing.doraemonkit:dokitx:${project.ext.publish_config.version}"
+    if (includeGps) {
+        debugImplementation "com.didichuxing.doraemonkit:dokitx-gps-mock:${project.ext.publish_config.version}"
+    }
+    implementation project.ext.amapDependencies
+}
+
+tasks.register('verifyDoKit') {
+    dependsOn 'assembleDebug'
+    def transformed = files(tasks.withType(com.didichuxing.doraemonkit.plugin.ScopedClassesTask)
+        .matching { it.name == 'dokitDebugClasses' })
+    inputs.files(transformed)
+    doLast {
+        new ZipFile(transformed.singleFile).withCloseable { zip ->
+            def calls = { path ->
+                def node = new ClassNode()
+                zip.getInputStream(zip.getEntry(path + '.class')).withCloseable {
+                    new ClassReader(it).accept(node, 0)
+                }
+                node.methods.collectMany { it.instructions.toArray().toList() }
+                    .findAll { it instanceof MethodInsnNode }
+                    .collect { it.owner.tokenize('/').last() + '.' + it.name }
+            }
+            def hooks = calls('com/amap/api/location/AMapLocationClient') + calls('com/amap/api/navi/AMapNavi')
+            def enabled = includeGps && enableAmap
+            ['AMapLocationListenerProxy', 'AMapNaviListenerProxy'].each { proxy ->
+                ['register', 'unregister'].each { method ->
+                    assert hooks.count(proxy + '.' + method) == (enabled ? 1 : 0)
+                }
+            }
+            assert hooks.contains('AMapLocationClientProxy.mockLocation') == enabled
+            assert calls('com/didichuxing/doraemonkit/DoKitReal').count('DokitPluginConfig.inject') == 1
+        }
+    }
+}

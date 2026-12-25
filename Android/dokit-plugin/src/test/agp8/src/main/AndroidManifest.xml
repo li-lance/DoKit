@@ -1,0 +1,3 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="DoKit AGP 8 smoke test" />
+</manifest>

@@ -2,11 +2,8 @@ package com.didichuxing.doraemonkit.plugin.transform.classtransform
 
 import com.didichuxing.doraemonkit.plugin.DoKitExtUtil
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.*
 
@@ -24,7 +21,7 @@ import org.objectweb.asm.tree.*
 
 class GPSTencentClassTransformer : AbsClassTransformer() {
 
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
         val className = klass.className
 
         if (dokit.gpsEnable && dokit.gps.tencent && DoKitExtUtil.DOKIT_GPS_MOCK_INCLUDE) {
@@ -34,7 +31,7 @@ class GPSTencentClassTransformer : AbsClassTransformer() {
                 klass.methods?.filter {
                     it.name == "requestSingleFreshLocation" || it.name == "requestLocationUpdates"
                 }?.forEach { methodNode ->
-                    "${context.projectDir.lastPath()}->hook tencent map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
+                    "${variant}->hook tencent map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
                     methodNode?.instructions?.insert(createTencentLocationInsnList())
                 }
 
@@ -42,7 +39,7 @@ class GPSTencentClassTransformer : AbsClassTransformer() {
                 klass.methods?.find {
                     it.name == "removeUpdates"
                 }.let { methodNode ->
-                    "${context.projectDir.lastPath()}->hook tencent map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
+                    "${variant}->hook tencent map  succeed: ${className}_${methodNode?.name}_${methodNode?.desc}".println()
                     methodNode?.instructions?.insert(
                         createTencentLocationUnRegisterInsnList()
                     )

@@ -19,8 +19,19 @@ compileKotlin {
     kotlinOptions.jvmTarget = JavaVersion.VERSION_1_8
 }
 
+// 用首个提供 ScopedArtifacts 的 API 编译 Java 适配层。旧 Kotlin 编译器和
+// 旧版 Transform 仍使用原来的 classpath，AGP 由宿主工程提供。
+configurations {
+    scopedArtifactsApi { transitive = false }
+}
+compileJava {
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+    classpath = configurations.scopedArtifactsApi + classpath
+}
 
 dependencies {
+    scopedArtifactsApi 'com.android.tools.build:gradle-api:7.4.2'
     compileOnly gradleApi()
     compileOnly localGroovy()
 

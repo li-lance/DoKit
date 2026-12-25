@@ -1,12 +1,9 @@
 package com.didichuxing.doraemonkit.plugin.transform.classtransform
 
 import com.didichuxing.doraemonkit.plugin.extension.DoKitExtension
-import com.didichuxing.doraemonkit.plugin.lastPath
 import com.didichuxing.doraemonkit.plugin.println
 import com.didiglobal.booster.kotlinx.asIterable
-import com.didiglobal.booster.transform.TransformContext
 import com.didiglobal.booster.transform.asm.className
-import org.gradle.api.Project
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodInsnNode
@@ -26,7 +23,7 @@ class UrlConnectionTransformer : AbsClassTransformer() {
 
     private val DESC = "(Ljava/net/URLConnection;)Ljava/net/URLConnection;"
 
-    override fun transform(project: Project, dokit: DoKitExtension, context: TransformContext, klass: ClassNode): ClassNode {
+    override fun transform(dokit: DoKitExtension, variant: String, klass: ClassNode): ClassNode {
         val className = klass.className
 
         if (dokit.networkEnable && dokit.network.urlConnect) {
@@ -39,7 +36,7 @@ class UrlConnectionTransformer : AbsClassTransformer() {
                             it.name == "openConnection" &&
                             it.desc == "()Ljava/net/URLConnection;"
                     }?.forEach {
-                        "${context.projectDir.lastPath()}->hook URL#openConnection method  succeed in : ${className}_${method.name}_${method.desc}".println()
+                        "${variant}->hook URL#openConnection method  succeed in : ${className}_${method.name}_${method.desc}".println()
                         method.instructions.insert(
                             it,
                             MethodInsnNode(Opcodes.INVOKESTATIC, SHADOW_URL, "proxy", DESC, false)
